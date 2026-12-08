@@ -17,6 +17,8 @@ import net.minecraft.tags.TagLoader;
 import net.minecraft.world.flag.FeatureFlags;
 
 import java.util.List;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.Executor;
 import java.util.stream.Stream;
 
 /**
@@ -29,10 +31,34 @@ import java.util.stream.Stream;
  * {@link CommandBuildContext}, unlike the test implementations for older versions which mocked it.
  */
 public final class MockRegistries {
+	/**
+	 * Loads the registries from the data packs, like {@link RegistryDataLoader#load(ResourceManager, List, List, Executor)}.
+	 * Paper adds a parameter to that method, so the Paper test implementation provides its own.
+	 */
+	@FunctionalInterface
+	public interface WorldRegistriesLoader {
+		CompletableFuture<RegistryAccess.Frozen> load(ResourceManager resourceManager, List<HolderLookup.RegistryLookup<?>> contextRegistries, List<RegistryDataLoader.RegistryData<?>> registriesToLoad, Executor executor);
+	}
+
+	// This must be a lambda, not a method reference: a method reference is linked when this class is initialized, which
+	//  fails on Paper because the method doesn't exist there. The call in a lambda is only linked when it runs.
+	private static WorldRegistriesLoader worldRegistriesLoader = (resourceManager, contextRegistries, registriesToLoad, executor) ->
+		RegistryDataLoader.load(resourceManager, contextRegistries, registriesToLoad, executor);
 	private static RegistryAccess.Frozen registryAccess;
 	private static CommandBuildContext commandBuildContext;
 
 	private MockRegistries() {
+	}
+
+	/**
+	 * Replaces how the registries from the data packs are loaded. This must be called before the registries are first
+	 * loaded by {@link #registryAccess()}.
+	 */
+	public static void setWorldRegistriesLoader(WorldRegistriesLoader loader) {
+		if (registryAccess != null) {
+			throw new IllegalStateException("The registries have already been loaded");
+		}
+		worldRegistriesLoader = loader;
 	}
 
 	/**
@@ -55,7 +81,7 @@ public final class MockRegistries {
 			RegistryAccess.Frozen builtInRegistries = RegistryAccess.fromRegistryOfRegistries(BuiltInRegistries.REGISTRY);
 			List<Registry.PendingTags<?>> builtInTags = TagLoader.loadTagsForExistingRegistries(vanillaData, builtInRegistries);
 			List<HolderLookup.RegistryLookup<?>> builtInLookups = TagLoader.buildUpdatedLookups(builtInRegistries, builtInTags);
-			RegistryAccess.Frozen worldRegistries = RegistryDataLoader.load(vanillaData, builtInLookups, RegistryDataLoader.WORLD_REGISTRIES, Runnable::run).join();
+			RegistryAccess.Frozen worldRegistries = worldRegistriesLoader.load(vanillaData, builtInLookups, RegistryDataLoader.WORLD_REGISTRIES, Runnable::run).join();
 
 			registryAccess = new RegistryAccess.ImmutableRegistryAccess(Stream.concat(builtInRegistries.registries(), worldRegistries.registries())).freeze();
 

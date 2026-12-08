@@ -16,6 +16,7 @@ import dev.jorel.commandapi.nms.PaperNMS;
 import dev.jorel.commandapi.nms.PaperNMS_26_3;
 import io.papermc.paper.command.brigadier.PaperCommands;
 import io.papermc.paper.command.brigadier.argument.VanillaArgumentProviderImpl.NativeWrapperArgumentType;
+import io.papermc.paper.plugin.lifecycle.event.registrar.ReloadableRegistrarEvent;
 import net.minecraft.commands.CommandSigningContext;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
@@ -31,6 +32,7 @@ import net.minecraft.nbt.Tag;
 import net.minecraft.network.chat.ChatDecorator;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
+import net.minecraft.resources.RegistryDataLoader;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.TaskChainer;
@@ -55,6 +57,13 @@ import java.util.stream.Stream;
  * implementation, this wraps the Bukkit {@link MockNMS} and adds the Paper-specific parts.
  */
 public class PaperMockNMS extends MockNMS implements PaperNMS<CommandSourceStack> {
+	static {
+		// Paper's RegistryDataLoader#load takes the cause of the load, so MockRegistries can't call Spigot's version.
+		//  MockRegistries loads the registries like the server does when it starts, so this is the initial load.
+		MockRegistries.setWorldRegistriesLoader((resourceManager, contextRegistries, registriesToLoad, executor) ->
+			RegistryDataLoader.load(resourceManager, contextRegistries, registriesToLoad, executor, ReloadableRegistrarEvent.Cause.INITIAL));
+	}
+
 	public PaperMockNMS() {
 		// Same as PaperNMS_26_3#bukkitNMS, except PaperNMS_26_3 gets its CommandBuildContext from the CraftServer
 		super(setupRegistries(new NMS_26_3(MockRegistries::commandBuildContext, PaperMockNMS::serializeComponents, CraftItemStack::asBukkitCopy, CraftBlockData::createData)));
