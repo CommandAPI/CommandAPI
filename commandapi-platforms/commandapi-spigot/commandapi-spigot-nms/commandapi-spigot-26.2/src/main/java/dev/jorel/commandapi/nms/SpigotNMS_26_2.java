@@ -153,15 +153,7 @@ public class SpigotNMS_26_2 extends SpigotNMS_26_Common {
 			bukkitNMS().<MinecraftServer>getMinecraftServer().resources.close();
 			bukkitNMS().<MinecraftServer>getMinecraftServer().resources = serverResources;
 			bukkitNMS().<MinecraftServer>getMinecraftServer().server.syncCommands();
-			if (minecraftServerSetSelected == null) {
-				bukkitNMS().<MinecraftServer>getMinecraftServer().getPackRepository().setSelected(collection);
-			} else {
-				try {
-					minecraftServerSetSelected.invoke(bukkitNMS().<MinecraftServer>getMinecraftServer().getPackRepository(), collection, true);
-				} catch (Throwable e) {
-					CommandAPI.logException("Something went wrong while trying to invoke PackRepository#setSelected(Collection, boolean)", e);
-				}
-			}
+			bukkitNMS().<MinecraftServer>getMinecraftServer().getPackRepository().setSelected(collection);
 
 			final FeatureFlagSet enabledFeatures = bukkitNMS().<MinecraftServer>getMinecraftServer().getWorldData().getDataConfiguration().enabledFeatures();
 
