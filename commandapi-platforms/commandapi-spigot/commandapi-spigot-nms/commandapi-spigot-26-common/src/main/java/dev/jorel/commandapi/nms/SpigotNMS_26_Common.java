@@ -32,17 +32,9 @@ import java.util.ArrayList;
 import java.util.List;
 
 public abstract class SpigotNMS_26_Common extends CommandAPISpigot<CommandSourceStack> {
-
-	protected static final CommandBuildContext COMMAND_BUILD_CONTEXT;
 	protected static final Field serverFunctionLibraryDispatcher;
 
 	static {
-		if (Bukkit.getServer() instanceof CraftServer server) {
-			COMMAND_BUILD_CONTEXT = CommandBuildContext.simple(server.getServer().registryAccess(),
-				server.getServer().getWorldData().enabledFeatures());
-		} else {
-			COMMAND_BUILD_CONTEXT = null;
-		}
 		// For some reason, MethodHandles fails for this field, but Field works okay
 		serverFunctionLibraryDispatcher = CommandAPIHandler.getField(ServerFunctionLibrary.class, "dispatcher", "dispatcher");
 	}

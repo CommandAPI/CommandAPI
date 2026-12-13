@@ -7,6 +7,7 @@ import dev.jorel.commandapi.CommandAPI;
 import dev.jorel.commandapi.CommandAPIBukkit;
 import dev.jorel.commandapi.InternalSpigotConfig;
 import dev.jorel.commandapi.SafeVarHandle;
+import net.minecraft.commands.CommandBuildContext;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.arguments.ColorArgument;
 import net.minecraft.server.MinecraftServer;
@@ -23,6 +24,7 @@ import net.minecraft.world.level.WorldDataConfiguration;
 import net.minecraft.world.level.block.entity.FuelValues;
 import org.bukkit.Bukkit;
 import org.bukkit.ChatColor;
+import org.bukkit.craftbukkit.CraftServer;
 import org.bukkit.inventory.Recipe;
 import org.bukkit.craftbukkit.block.data.CraftBlockData;
 import org.bukkit.craftbukkit.inventory.CraftItemStack;
@@ -36,10 +38,17 @@ import java.util.List;
 import java.util.concurrent.CompletableFuture;
 
 public class SpigotNMS_26_1 extends SpigotNMS_26_Common {
-
+	private static final CommandBuildContext COMMAND_BUILD_CONTEXT;
 	private static final SafeVarHandle<MinecraftServer, FuelValues> minecraftServerFuelValues;
 
 	static {
+		if (Bukkit.getServer() instanceof CraftServer server) {
+			COMMAND_BUILD_CONTEXT = CommandBuildContext.simple(server.getServer().registryAccess(),
+				server.getServer().getWorldData().enabledFeatures());
+		} else {
+			COMMAND_BUILD_CONTEXT = null;
+		}
+
 		minecraftServerFuelValues = SafeVarHandle.ofOrNull(MinecraftServer.class, "fuelValues", "fuelValues", FuelValues.class);
 	}
 

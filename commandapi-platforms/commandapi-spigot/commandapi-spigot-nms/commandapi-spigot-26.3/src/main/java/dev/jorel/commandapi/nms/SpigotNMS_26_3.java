@@ -8,6 +8,7 @@ import dev.jorel.commandapi.CommandAPI;
 import dev.jorel.commandapi.CommandAPIBukkit;
 import dev.jorel.commandapi.InternalSpigotConfig;
 import dev.jorel.commandapi.preprocessor.Differs;
+import net.minecraft.commands.CommandBuildContext;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.arguments.TeamColorArgument;
 import net.minecraft.commands.arguments.item.ItemInput;
@@ -32,6 +33,7 @@ import net.minecraft.world.level.DataPackConfig;
 import net.minecraft.world.level.WorldDataConfiguration;
 import org.bukkit.Bukkit;
 import org.bukkit.ChatColor;
+import org.bukkit.craftbukkit.CraftServer;
 import org.bukkit.inventory.Recipe;
 import org.bukkit.craftbukkit.block.data.CraftBlockData;
 import org.bukkit.craftbukkit.inventory.CraftItemStack;
@@ -49,6 +51,16 @@ import java.util.stream.Stream;
 
 
 public class SpigotNMS_26_3 extends SpigotNMS_26_Common {
+	private static final CommandBuildContext COMMAND_BUILD_CONTEXT;
+
+	static {
+		if (Bukkit.getServer() instanceof CraftServer server) {
+			COMMAND_BUILD_CONTEXT = CommandBuildContext.simple(server.getServer().registryAccess(),
+				server.getServer().getWorldData().enabledFeatures());
+		} else {
+			COMMAND_BUILD_CONTEXT = null;
+		}
+	}
 
 	private NMS_26_3 bukkitNMS;
 

@@ -9,6 +9,7 @@ dependencies {
 	api(project(":commandapi-bukkit-26-common"))
 	api(project(":commandapi-spigot-26-common"))
 
+	api(project(":commandapi-spigot-26.4"))
 	api(project(":commandapi-spigot-26.3"))
 	api(project(":commandapi-spigot-26.2"))
 	api(project(":commandapi-spigot-26.1"))

@@ -2,10 +2,10 @@ plugins {
 	id("buildlogic.java-conventions")
 }
 
-description = "Spigot support for 26.3"
+description = "Spigot support for 26.4"
 
 dependencies {
-	compileOnly(spigot.version.v263)
+	compileOnly(spigot.version.v264)
 
 	compileOnly(project(":commandapi-bukkit-26.3"))
 	compileOnly(project(":commandapi-bukkit-26-common"))

@@ -8,6 +8,7 @@ import dev.jorel.commandapi.CommandAPI;
 import dev.jorel.commandapi.CommandAPIBukkit;
 import dev.jorel.commandapi.InternalSpigotConfig;
 import dev.jorel.commandapi.preprocessor.Differs;
+import net.minecraft.commands.CommandBuildContext;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.arguments.TeamColorArgument;
 import net.minecraft.commands.arguments.item.ItemInput;
@@ -32,6 +33,7 @@ import net.minecraft.world.level.DataPackConfig;
 import net.minecraft.world.level.WorldDataConfiguration;
 import org.bukkit.Bukkit;
 import org.bukkit.ChatColor;
+import org.bukkit.craftbukkit.CraftServer;
 import org.bukkit.inventory.Recipe;
 import org.bukkit.craftbukkit.block.data.CraftBlockData;
 import org.bukkit.craftbukkit.inventory.CraftItemStack;
@@ -48,11 +50,21 @@ import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 
-public class SpigotNMS_26_3 extends SpigotNMS_26_Common {
+public class SpigotNMS_26_4 extends SpigotNMS_26_Common {
+	private static final CommandBuildContext COMMAND_BUILD_CONTEXT;
+
+	static {
+		if (Bukkit.getServer() instanceof CraftServer server) {
+			// Note: Differs from 26.3 (CommandBuildContext#simple(Provider, FeatureFlagSet) -> CommandBuildContext#simple(FeatureFlagSet))
+			COMMAND_BUILD_CONTEXT = CommandBuildContext.simple(server.getServer().getWorldData().enabledFeatures());
+		} else {
+			COMMAND_BUILD_CONTEXT = null;
+		}
+	}
 
 	private NMS_26_3 bukkitNMS;
 
-	public SpigotNMS_26_3(InternalSpigotConfig config) {
+	public SpigotNMS_26_4(InternalSpigotConfig config) {
 		super(config);
 	}
 
@@ -177,15 +189,7 @@ public class SpigotNMS_26_3 extends SpigotNMS_26_Common {
 			bukkitNMS().<MinecraftServer>getMinecraftServer().resources.close();
 			bukkitNMS().<MinecraftServer>getMinecraftServer().resources = serverResources;
 			bukkitNMS().<MinecraftServer>getMinecraftServer().server.syncCommands();
-			if (minecraftServerSetSelected == null) {
-				bukkitNMS().<MinecraftServer>getMinecraftServer().getPackRepository().setSelected(collection);
-			} else {
-				try {
-					minecraftServerSetSelected.invoke(bukkitNMS().<MinecraftServer>getMinecraftServer().getPackRepository(), collection, true);
-				} catch (Throwable e) {
-					CommandAPI.logException("Something went wrong while trying to invoke PackRepository#setSelected(Collection, boolean)", e);
-				}
-			}
+			bukkitNMS().<MinecraftServer>getMinecraftServer().getPackRepository().setSelected(collection);
 
 			final FeatureFlagSet enabledFeatures = bukkitNMS().<MinecraftServer>getMinecraftServer().getWorldData().getDataConfiguration().enabledFeatures();
 

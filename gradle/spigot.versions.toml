@@ -15,6 +15,7 @@ spigot-version-v1219 = "1.21.9-R0.1-SNAPSHOT"
 spigot-version-v261 = "26.1-R0.1-SNAPSHOT"
 spigot-version-v262 = "26.2-R0.1-SNAPSHOT"
 spigot-version-v263 = "26.3-R0.1-SNAPSHOT"
+spigot-version-v264 = "26.4-R0.1-SNAPSHOT"
 
 [libraries]
 version-api = { module = "org.spigotmc:spigot-api", version.ref = "spigot-api-version-common" }
@@ -32,4 +33,5 @@ version-v1219 = { module = "org.spigotmc:spigot", version.ref = "spigot-version-
 version-v261 = { module = "org.spigotmc:spigot", version.ref = "spigot-version-v261" }
 version-v262 = { module = "org.spigotmc:spigot", version.ref = "spigot-version-v262" }
 version-v263 = { module = "org.spigotmc:spigot", version.ref = "spigot-version-v263" }
+version-v264 = { module = "org.spigotmc:spigot", version.ref = "spigot-version-v264" }
 version-common = { module = "org.spigotmc:spigot", version.ref = "spigot-version-common" }
