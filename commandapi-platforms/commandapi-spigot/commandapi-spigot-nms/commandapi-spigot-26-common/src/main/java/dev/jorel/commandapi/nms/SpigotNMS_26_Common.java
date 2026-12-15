@@ -1,44 +1,33 @@
 package dev.jorel.commandapi.nms;
 
 import com.google.common.collect.Collections2;
+import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
-import dev.jorel.commandapi.CommandAPIHandler;
 import dev.jorel.commandapi.CommandAPISpigot;
 import dev.jorel.commandapi.CommandRegistrationStrategy;
 import dev.jorel.commandapi.InternalSpigotConfig;
 import dev.jorel.commandapi.SpigotCommandRegistration;
 import net.md_5.bungee.api.chat.BaseComponent;
 import net.md_5.bungee.chat.ComponentSerializer;
-import net.minecraft.commands.CommandBuildContext;
 import net.minecraft.commands.CommandSourceStack;
+import net.minecraft.commands.Commands;
 import net.minecraft.commands.arguments.ComponentArgument;
 import net.minecraft.commands.arguments.GameProfileArgument;
 import net.minecraft.commands.arguments.MessageArgument;
 import net.minecraft.server.MinecraftServer;
-import net.minecraft.server.ServerFunctionLibrary;
-import org.bukkit.Bukkit;
 import org.bukkit.command.CommandSender;
 import org.bukkit.command.SimpleCommandMap;
-import org.bukkit.craftbukkit.CraftServer;
 import org.bukkit.craftbukkit.command.BukkitCommandWrapper;
 import org.bukkit.craftbukkit.command.NullCommandSender;
 import org.bukkit.craftbukkit.command.VanillaCommandWrapper;
 import org.bukkit.craftbukkit.profile.CraftPlayerProfile;
 import org.bukkit.profile.PlayerProfile;
 
-import java.lang.reflect.Field;
 import java.util.ArrayList;
 import java.util.List;
 
 public abstract class SpigotNMS_26_Common extends CommandAPISpigot<CommandSourceStack> {
-	protected static final Field serverFunctionLibraryDispatcher;
-
-	static {
-		// For some reason, MethodHandles fails for this field, but Field works okay
-		serverFunctionLibraryDispatcher = CommandAPIHandler.getField(ServerFunctionLibrary.class, "dispatcher", "dispatcher");
-	}
-
 	public SpigotNMS_26_Common(InternalSpigotConfig config) {
 		super(config);
 	}
@@ -70,13 +59,14 @@ public abstract class SpigotNMS_26_Common extends CommandAPISpigot<CommandSource
 	@Override
 	public CommandRegistrationStrategy<CommandSourceStack> createCommandRegistrationStrategy() {
 		return new SpigotCommandRegistration<>(
-			bukkitNMS().<MinecraftServer>getMinecraftServer().vanillaCommandDispatcher.getDispatcher(),
+			getDispatcherFromCommands(bukkitNMS().<MinecraftServer>getMinecraftServer().vanillaCommandDispatcher),
 			(SimpleCommandMap) getCommandMap(),
-			() -> bukkitNMS().<MinecraftServer>getMinecraftServer().getCommands().getDispatcher(),
+			() -> getDispatcherFromCommands(bukkitNMS().<MinecraftServer>getMinecraftServer().getCommands()),
 			command -> command instanceof VanillaCommandWrapper,
 			node -> new VanillaCommandWrapper(bukkitNMS().<MinecraftServer>getMinecraftServer().vanillaCommandDispatcher, node),
 			node -> node.getCommand() instanceof BukkitCommandWrapper
 		);
 	}
 
+	protected abstract CommandDispatcher<CommandSourceStack> getDispatcherFromCommands(Commands commands);
 }

@@ -1,17 +1,17 @@
 package dev.jorel.commandapi.nms;
 
 import com.google.common.collect.ImmutableList;
+import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.logging.LogUtils;
-import dev.jorel.commandapi.CommandAPI;
-import dev.jorel.commandapi.CommandAPIBukkit;
-import dev.jorel.commandapi.InternalSpigotConfig;
-import dev.jorel.commandapi.SafeVarHandle;
+import dev.jorel.commandapi.*;
 import dev.jorel.commandapi.preprocessor.Differs;
 import net.minecraft.commands.CommandBuildContext;
 import net.minecraft.commands.CommandSourceStack;
+import net.minecraft.commands.Commands;
 import net.minecraft.commands.arguments.TeamColorArgument;
 import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.ServerFunctionLibrary;
 import net.minecraft.server.packs.PackResources;
 import net.minecraft.server.packs.PackType;
 import net.minecraft.server.packs.repository.Pack;
@@ -32,6 +32,7 @@ import org.bukkit.craftbukkit.inventory.CraftItemStack;
 
 import java.io.PrintWriter;
 import java.io.StringWriter;
+import java.lang.reflect.Field;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Iterator;
@@ -41,6 +42,7 @@ import java.util.concurrent.CompletableFuture;
 
 public class SpigotNMS_26_2 extends SpigotNMS_26_Common {
 	private static final CommandBuildContext COMMAND_BUILD_CONTEXT;
+	private static final Field serverFunctionLibraryDispatcher;
 	private static final SafeVarHandle<MinecraftServer, FuelValues> minecraftServerFuelValues;
 
 	static {
@@ -50,6 +52,9 @@ public class SpigotNMS_26_2 extends SpigotNMS_26_Common {
 		} else {
 			COMMAND_BUILD_CONTEXT = null;
 		}
+
+		// For some reason, MethodHandles fails for this field, but Field works okay
+		serverFunctionLibraryDispatcher = CommandAPIHandler.getField(ServerFunctionLibrary.class, "dispatcher", "dispatcher");
 
 		minecraftServerFuelValues = SafeVarHandle.ofOrNull(MinecraftServer.class, "fuelValues", "fuelValues", FuelValues.class);
 	}
@@ -226,4 +231,8 @@ public class SpigotNMS_26_2 extends SpigotNMS_26_Common {
 		}
 	}
 
+	@Override
+	protected CommandDispatcher<CommandSourceStack> getDispatcherFromCommands(Commands commands) {
+		return commands.getDispatcher();
+	}
 }

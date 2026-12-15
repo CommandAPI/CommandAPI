@@ -1,15 +1,18 @@
 package dev.jorel.commandapi.nms;
 
 import com.google.common.collect.ImmutableList;
+import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.logging.LogUtils;
 import com.mojang.serialization.DynamicOps;
 import dev.jorel.commandapi.CommandAPI;
 import dev.jorel.commandapi.CommandAPIBukkit;
+import dev.jorel.commandapi.CommandAPIHandler;
 import dev.jorel.commandapi.InternalSpigotConfig;
 import dev.jorel.commandapi.preprocessor.Differs;
 import net.minecraft.commands.CommandBuildContext;
 import net.minecraft.commands.CommandSourceStack;
+import net.minecraft.commands.Commands;
 import net.minecraft.commands.arguments.TeamColorArgument;
 import net.minecraft.commands.arguments.item.ItemInput;
 import net.minecraft.core.HolderLookup;
@@ -21,6 +24,7 @@ import net.minecraft.nbt.NbtOps;
 import net.minecraft.nbt.Tag;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.ServerFunctionLibrary;
 import net.minecraft.server.packs.PackResources;
 import net.minecraft.server.packs.PackType;
 import net.minecraft.server.packs.repository.Pack;
@@ -40,6 +44,7 @@ import org.bukkit.craftbukkit.inventory.CraftItemStack;
 
 import java.io.PrintWriter;
 import java.io.StringWriter;
+import java.lang.reflect.Field;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Iterator;
@@ -52,6 +57,7 @@ import java.util.stream.Stream;
 
 public class SpigotNMS_26_3 extends SpigotNMS_26_Common {
 	private static final CommandBuildContext COMMAND_BUILD_CONTEXT;
+	private static final Field serverFunctionLibraryDispatcher;
 
 	static {
 		if (Bukkit.getServer() instanceof CraftServer server) {
@@ -60,6 +66,9 @@ public class SpigotNMS_26_3 extends SpigotNMS_26_Common {
 		} else {
 			COMMAND_BUILD_CONTEXT = null;
 		}
+
+		// For some reason, MethodHandles fails for this field, but Field works okay
+		serverFunctionLibraryDispatcher = CommandAPIHandler.getField(ServerFunctionLibrary.class, "dispatcher", "dispatcher");
 	}
 
 	private NMS_26_3 bukkitNMS;
@@ -246,4 +255,8 @@ public class SpigotNMS_26_3 extends SpigotNMS_26_Common {
 		}
 	}
 
+	@Override
+	protected CommandDispatcher<CommandSourceStack> getDispatcherFromCommands(Commands commands) {
+		return commands.getDispatcher();
+	}
 }
