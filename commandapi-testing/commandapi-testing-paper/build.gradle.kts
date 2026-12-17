@@ -1,5 +1,6 @@
 plugins {
 	id("buildlogic.java-conventions")
+	id("com.gradleup.shadow")
 }
 
 description = "Testing plugin for Paper"
@@ -12,4 +13,8 @@ dependencies {
 	compileOnly(paper.version.v1206)
 
 	implementation(files(commandApiShade.tasks.named("shadowJar")))
+}
+
+tasks.shadowJar {
+	minimize()
 }

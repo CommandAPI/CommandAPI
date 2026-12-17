@@ -1,5 +1,6 @@
 plugins {
 	id("buildlogic.java-conventions")
+	id("com.gradleup.shadow")
 }
 
 description = "Testing plugin for Spigot"
@@ -13,4 +14,8 @@ dependencies {
 	compileOnly(spigot.version.api)
 
 	implementation(files(commandApiShade.tasks.named("shadowJar")))
+}
+
+tasks.shadowJar {
+	minimize()
 }
