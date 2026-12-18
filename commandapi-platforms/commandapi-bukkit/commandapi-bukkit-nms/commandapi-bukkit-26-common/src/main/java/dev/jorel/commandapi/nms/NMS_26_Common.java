@@ -212,14 +212,14 @@ import java.util.function.ToIntFunction;
 // Mojang-Mapped reflection
 
 /**
- * NMS implementation for Minecraft 26.x
+ * Common NMS implementation for Minecraft 26.1, 26.2, and 26.3.
  */
 @RequireField(in = SimpleHelpMap.class, name = "helpTopics", ofType = Map.class)
 @RequireField(in = EntitySelector.class, name = "usesSelector", ofType = boolean.class)
 // @RequireField(in = ItemInput.class, name = "tag", ofType = CompoundTag.class)
 @RequireField(in = ServerFunctionLibrary.class, name = "dispatcher", ofType = CommandDispatcher.class)
 @RequireField(in = BlockInput.class, name = "tag", ofType = CompoundTag.class)
-public abstract class NMS_26_Common implements NMS<CommandSourceStack> {
+public abstract class NMS_26_Common extends NMS_Mojang_Common {
 
 	private static final SafeVarHandle<SimpleHelpMap, Map<String, HelpTopic>> helpMapTopics;
 	private static final Field entitySelectorUsesSelector;
@@ -235,9 +235,11 @@ public abstract class NMS_26_Common implements NMS<CommandSourceStack> {
 	private final Function<ItemStack, org.bukkit.inventory.ItemStack> itemStackToBukkit;
 	private final Function<net.minecraft.world.level.block.state.BlockState, BlockData> blockStateToBukkit;
 
-	public NMS_26_Common(Supplier<CommandBuildContext> commandBuildContext,
+	public NMS_26_Common(
+		Supplier<CommandBuildContext> commandBuildContext,
 		Function<ItemStack, org.bukkit.inventory.ItemStack> itemStackToBukkit,
-		Function<net.minecraft.world.level.block.state.BlockState, BlockData> blockStateToBukkit) {
+		Function<net.minecraft.world.level.block.state.BlockState, BlockData> blockStateToBukkit
+	) {
 		this.commandBuildContext = commandBuildContext;
 		this.itemStackToBukkit = itemStackToBukkit;
 		this.blockStateToBukkit = blockStateToBukkit;
@@ -278,7 +280,7 @@ public abstract class NMS_26_Common implements NMS<CommandSourceStack> {
 	}
 
 	@Override
-	public ArgumentType<?> _ArgumentAdvancement() {
+	public final ArgumentType<?> _ArgumentAdvancement() {
 		return ResourceKeyArgument.key(Registries.ADVANCEMENT);
 	}
 
@@ -334,6 +336,11 @@ public abstract class NMS_26_Common implements NMS<CommandSourceStack> {
 	}
 
 	@Override
+	public ArgumentType<?> _ArgumentEntitySummon() {
+		return ResourceArgument.resource(commandBuildContext.get(), Registries.ENTITY_TYPE);
+	}
+
+	@Override
 	public final ArgumentType<?> _ArgumentFloatRange() {
 		return RangeArgument.floatRange();
 	}
@@ -364,6 +371,11 @@ public abstract class NMS_26_Common implements NMS<CommandSourceStack> {
 	}
 
 	@Override
+	public ArgumentType<?> _ArgumentMobEffect() {
+		return ResourceArgument.resource(commandBuildContext.get(), Registries.MOB_EFFECT);
+	}
+
+	@Override
 	public final ArgumentType<?> _ArgumentNBTCompound() {
 		return CompoundTagArgument.compoundTag();
 	}
@@ -389,7 +401,7 @@ public abstract class NMS_26_Common implements NMS<CommandSourceStack> {
 	}
 
 	@Override
-	public ArgumentType<?> _ArgumentRecipe() {
+	public final ArgumentType<?> _ArgumentRecipe() {
 		return ResourceKeyArgument.key(Registries.RECIPE);
 	}
 
@@ -1149,15 +1161,5 @@ public abstract class NMS_26_Common implements NMS<CommandSourceStack> {
 		} else {
 			return null;
 		}
-	}
-
-	@Override
-	public ArgumentType<?> _ArgumentMobEffect() {
-		return ResourceArgument.resource(commandBuildContext.get(), Registries.MOB_EFFECT);
-	}
-
-	@Override
-	public ArgumentType<?> _ArgumentEntitySummon() {
-		return ResourceArgument.resource(commandBuildContext.get(), Registries.ENTITY_TYPE);
 	}
 }
