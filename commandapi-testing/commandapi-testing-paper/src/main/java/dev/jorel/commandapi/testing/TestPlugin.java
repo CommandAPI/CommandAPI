@@ -4,7 +4,6 @@ import com.mojang.brigadier.tree.CommandNode;
 import dev.jorel.commandapi.CommandAPI;
 import dev.jorel.commandapi.CommandAPICommand;
 import dev.jorel.commandapi.CommandAPIPaper;
-import dev.jorel.commandapi.CommandAPIPaperConfig;
 import dev.jorel.commandapi.arguments.AdvancementArgument;
 import dev.jorel.commandapi.arguments.AngleArgument;
 import dev.jorel.commandapi.arguments.Argument;
@@ -86,56 +85,57 @@ import java.util.UUID;
 import java.util.function.BiConsumer;
 import java.util.function.Function;
 import java.util.function.Predicate;
+import java.util.function.Supplier;
 
 public class TestPlugin extends JavaPlugin {
 
 	@Override
 	public void onLoad() {
-		register(new AdvancementArgument("advancementtype"), Advancement.class, advancement -> advancement.key().asString());
-		register(new AngleArgument("angletype"), float.class, Object::toString);
-		register(new AxisArgument("axistype"), EnumSet.class, Object::toString);
-		register(new BiomeArgument("biome_biometype"), Biome.class, biome -> biome.getKey().asString());
-		register(new BiomeArgument.NamespacedKey("biome_keytype"), NamespacedKey.class, Object::toString);
-		register(new BlockPredicateArgument("blockpredicatetype"), Predicate.class, Object::toString);
-		register(new BlockStateArgument("blockstatetype"), BlockState.class, Object::toString);
-		register(new ChatArgument("chattype"), SignedMessage.class, (message, sender) -> sender.sendMessage(message, ChatType.CHAT.bind(Component.text("local"))));
-		register(new ChatColorArgument("chatcolortype"), color -> Component.text("Test", color), NamedTextColor.class);
-		register(new ChatComponentArgument("chatcomponenttype"), Function.identity(), Component.class);
-		register(new EnchantmentArgument("enchantmenttype"), Enchantment.class, enchantment -> enchantment.key().asString());
-		register(new EntitySelectorArgument.OnePlayer("oneplayertype"), Player.class, Player::getName);
-		register(new EntitySelectorArgument.OneEntity("onenentitytype"), Entity.class, Entity::getName);
-		register(new EntitySelectorArgument.ManyPlayers("manyplayerstype"), Collection.class, Object::toString);
-		register(new EntitySelectorArgument.ManyEntities("manyentitiestype"), Collection.class, Object::toString);
-		register(new EntityTypeArgument("entitytype"), EntityType.class, Object::toString);
-		register(new DoubleRangeArgument("floatrangetype"), DoubleRange.class, range -> range.getLowerBound() + ".." + range.getUpperBound());
-		register(new FunctionArgument("functionstype"), FunctionWrapper[].class, Arrays::toString);
-		register(new IntegerRangeArgument("integerrangetype"), IntegerRange.class, range -> range.getLowerBound() + ".." + range.getUpperBound());
-		register(new ItemStackArgument("itemstacktype"), ItemStack.class, stack -> stack.getType().getItemTranslationKey());
-		register(new ItemStackPredicateArgument("itemstackpredicatetype"), Predicate.class, Object::toString);
-		register(new Location2DArgument("location2dblocktype", LocationType.BLOCK_POSITION), Location2D.class, loc -> loc.getX() + ", " + loc.getZ());
-		register(new Location2DArgument("location2dprecisetype", LocationType.PRECISE_POSITION, true), Location2D.class, loc -> loc.getX() + ", " + loc.getZ());
-		register(new LocationArgument("locationblocktype", LocationType.BLOCK_POSITION), Location.class, loc -> loc.getX() + ", " + loc.getY() + ", " + loc.getZ());
-		register(new LocationArgument("locationprecisetype", LocationType.PRECISE_POSITION, true), Location.class, loc -> loc.getX() + ", " + loc.getY() + ", " + loc.getZ());
-		register(new LootTableArgument("loottabletype"), LootTable.class, loot -> loot.key().asString());
-		register(new MathOperationArgument("mathoperationtype"), MathOperation.class, MathOperation::toString);
-		register(new NamespacedKeyArgument("namespacedkeytype"), NamespacedKey.class, NamespacedKey::asString);
-		register(new ObjectiveArgument("objectivetype"), Objective.class, Objective::getName);
-		register(new ObjectiveCriteriaArgument("objectivecriteriatype"), String.class, Function.identity());
-		register(new ParticleArgument("particletype"), ParticleData.class, data -> data.particle().toString());
-		register(new PlayerProfileArgument("playertype"), List.class, Object::toString);
-		register(new PotionEffectArgument("potioneffect_potioneffecttype"), PotionEffectType.class, PotionEffectType::toString);
-		register(new PotionEffectArgument.NamespacedKey("potioneffect_keytype"), NamespacedKey.class, NamespacedKey::asString);
-		register(new RecipeArgument("recipetype"), Recipe.class, recipe -> recipe.getResult().getType().getKey().asString());
-		register(new RotationArgument("rotationtype"), Rotation.class, rotation -> rotation.getYaw() + ", " + rotation.getPitch());
-		register(new ScoreboardSlotArgument("scoreboardslottype"), ScoreboardSlot.class, ScoreboardSlot::toString);
-		register(new ScoreHolderArgument.Single("scoreholder_singletype"), String.class, Function.identity());
-		register(new ScoreHolderArgument.Multiple("scoreholder_multipletype"), Collection.class, coll -> String.join(", ", coll));
-		register(new SoundArgument("sound_soundtype"), Sound.class, s -> s.key().asString());
-		register(new SoundArgument.NamespacedKey("sound_keytype"), NamespacedKey.class, NamespacedKey::asString);
-		register(new TeamArgument("teamtype"), Team.class, Team::getName);
-		register(new TimeArgument("timetype"), int.class, Object::toString);
-		register(new UUIDArgument("uuidtype"), UUID.class, UUID::toString);
-		register(new WorldArgument("worldtype"), World.class, World::getName);
+		register(() -> new AdvancementArgument("advancementtype"), Advancement.class, advancement -> advancement.key().asString());
+		register(() -> new AngleArgument("angletype"), float.class, Object::toString);
+		register(() -> new AxisArgument("axistype"), EnumSet.class, Object::toString);
+		register(() -> new BiomeArgument("biome_biometype"), Biome.class, biome -> biome.getKey().asString());
+		register(() -> new BiomeArgument.NamespacedKey("biome_keytype"), NamespacedKey.class, Object::toString);
+		register(() -> new BlockPredicateArgument("blockpredicatetype"), Predicate.class, Object::toString);
+		register(() -> new BlockStateArgument("blockstatetype"), BlockState.class, Object::toString);
+		registerArgumentCommand(() -> new ChatArgument("chattype"), SignedMessage.class, (sender, message) -> sender.sendMessage(message, ChatType.CHAT.bind(Component.text("local"))));
+		registerComponents(() -> new ChatColorArgument("chatcolortype"), NamedTextColor.class, color -> Component.text("Test", color));
+		registerComponents(() -> new ChatComponentArgument("chatcomponenttype"), Component.class, Function.identity());
+		register(() -> new EnchantmentArgument("enchantmenttype"), Enchantment.class, enchantment -> enchantment.key().asString());
+		register(() -> new EntitySelectorArgument.OnePlayer("oneplayertype"), Player.class, Player::getName);
+		register(() -> new EntitySelectorArgument.OneEntity("onenentitytype"), Entity.class, Entity::getName);
+		register(() -> new EntitySelectorArgument.ManyPlayers("manyplayerstype"), Collection.class, Object::toString);
+		register(() -> new EntitySelectorArgument.ManyEntities("manyentitiestype"), Collection.class, Object::toString);
+		register(() -> new EntityTypeArgument("entitytype"), EntityType.class, Object::toString);
+		register(() -> new DoubleRangeArgument("floatrangetype"), DoubleRange.class, range -> range.getLowerBound() + ".." + range.getUpperBound());
+		register(() -> new FunctionArgument("functionstype"), FunctionWrapper[].class, Arrays::toString);
+		register(() -> new IntegerRangeArgument("integerrangetype"), IntegerRange.class, range -> range.getLowerBound() + ".." + range.getUpperBound());
+		register(() -> new ItemStackArgument("itemstacktype"), ItemStack.class, stack -> stack.getType().getItemTranslationKey());
+		register(() -> new ItemStackPredicateArgument("itemstackpredicatetype"), Predicate.class, Object::toString);
+		register(() -> new Location2DArgument("location2dblocktype", LocationType.BLOCK_POSITION), Location2D.class, loc -> loc.getX() + ", " + loc.getZ());
+		register(() -> new Location2DArgument("location2dprecisetype", LocationType.PRECISE_POSITION, true), Location2D.class, loc -> loc.getX() + ", " + loc.getZ());
+		register(() -> new LocationArgument("locationblocktype", LocationType.BLOCK_POSITION), Location.class, loc -> loc.getX() + ", " + loc.getY() + ", " + loc.getZ());
+		register(() -> new LocationArgument("locationprecisetype", LocationType.PRECISE_POSITION, true), Location.class, loc -> loc.getX() + ", " + loc.getY() + ", " + loc.getZ());
+		register(() -> new LootTableArgument("loottabletype"), LootTable.class, loot -> loot.key().asString());
+		register(() -> new MathOperationArgument("mathoperationtype"), MathOperation.class, MathOperation::toString);
+		register(() -> new NamespacedKeyArgument("namespacedkeytype"), NamespacedKey.class, NamespacedKey::asString);
+		register(() -> new ObjectiveArgument("objectivetype"), Objective.class, Objective::getName);
+		register(() -> new ObjectiveCriteriaArgument("objectivecriteriatype"), String.class, Function.identity());
+		register(() -> new ParticleArgument("particletype"), ParticleData.class, data -> data.particle().toString());
+		register(() -> new PlayerProfileArgument("playertype"), List.class, Object::toString);
+		register(() -> new PotionEffectArgument("potioneffect_potioneffecttype"), PotionEffectType.class, PotionEffectType::toString);
+		register(() -> new PotionEffectArgument.NamespacedKey("potioneffect_keytype"), NamespacedKey.class, NamespacedKey::asString);
+		register(() -> new RecipeArgument("recipetype"), Recipe.class, recipe -> recipe.getResult().getType().getKey().asString());
+		register(() -> new RotationArgument("rotationtype"), Rotation.class, rotation -> rotation.getYaw() + ", " + rotation.getPitch());
+		register(() -> new ScoreboardSlotArgument("scoreboardslottype"), ScoreboardSlot.class, ScoreboardSlot::toString);
+		register(() -> new ScoreHolderArgument.Single("scoreholder_singletype"), String.class, Function.identity());
+		register(() -> new ScoreHolderArgument.Multiple("scoreholder_multipletype"), Collection.class, coll -> String.join(", ", coll));
+		register(() -> new SoundArgument("sound_soundtype"), Sound.class, s -> s.key().asString());
+		register(() -> new SoundArgument.NamespacedKey("sound_keytype"), NamespacedKey.class, NamespacedKey::asString);
+		register(() -> new TeamArgument("teamtype"), Team.class, Team::getName);
+		register(() -> new TimeArgument("timetype"), int.class, Object::toString);
+		register(() -> new UUIDArgument("uuidtype"), UUID.class, UUID::toString);
+		register(() -> new WorldArgument("worldtype"), World.class, World::getName);
 
 		// Unregistration/Registration test commands
 		registerExecutor(new StringArgument("register"), String.class, (name, sender) -> {
@@ -174,35 +174,38 @@ public class TestPlugin extends JavaPlugin {
 
 	private final List<String> fixedCommandNames = new ArrayList<>();
 
-	private <T> void register(Argument<T> argument, Class<T> castType, Function<T, String> toString) {
-		fixedCommandNames.add(argument.getNodeName());
-		new CommandAPICommand(argument.getNodeName())
-			.withArguments(argument)
-			.executes(info -> {
-				info.sender().sendPlainMessage(toString.apply(info.args().getByClass(argument.getNodeName(), castType)));
-			})
-			.register();
+	private <T> void registerArgumentCommand(Supplier<Argument<T>> argumentSupplier, Class<T> castType, BiConsumer<CommandSender, T> useArgument) {
+		Argument<T> argument;
+		try {
+			argument = argumentSupplier.get();
+		} catch (Throwable e) {
+			CommandAPI.logException("Failed to create argument", e);
+			return;
+		}
+
+		String commandName = argument.getNodeName();
+		try {
+			new CommandAPICommand(commandName)
+				.withArguments(argument)
+				.executes(info -> {
+					T arg = info.args().getByClass(commandName, castType);
+					useArgument.accept(info.sender(), arg);
+				})
+				.register();
+		} catch (Throwable e) {
+			CommandAPI.logException("Failed to create command", e);
+			return;
+		}
+
+		fixedCommandNames.add(commandName);
 	}
 
-	private <T> void register(Argument<T> argument, Function<T, Component> toString, Class<T> castType) {
-		fixedCommandNames.add(argument.getNodeName());
-		new CommandAPICommand(argument.getNodeName())
-			.withArguments(argument)
-			.executes(info -> {
-				info.sender().sendMessage(toString.apply(info.args().getByClass(argument.getNodeName(), castType)));
-			})
-			.register();
+	private <T> void register(Supplier<Argument<T>> argument, Class<T> castType, Function<T, String> toString) {
+		registerArgumentCommand(argument, castType, (sender, arg) -> sender.sendMessage(toString.apply(arg)));
 	}
 
-	private <T> void register(Argument<T> argument, Class<T> castType, BiConsumer<T, CommandSender> action) {
-		fixedCommandNames.add(argument.getNodeName());
-		new CommandAPICommand(argument.getNodeName())
-			.withArguments(argument)
-			.executes(info -> {
-				T argumentType = info.args().getByClass(argument.getNodeName(), castType);
-				action.accept(argumentType, info.sender());
-			})
-			.register();
+	private <T> void registerComponents(Supplier<Argument<T>> argument, Class<T> castType, Function<T, Component> toComponent) {
+		registerArgumentCommand(argument, castType, (sender, arg) -> sender.sendMessage(toComponent.apply(arg)));
 	}
 
 	private <T> void registerExecutor(Argument<T> argument, Class<T> castType, BiConsumer<T, CommandSender> executor) {
@@ -214,5 +217,4 @@ public class TestPlugin extends JavaPlugin {
 			})
 			.register();
 	}
-
 }
