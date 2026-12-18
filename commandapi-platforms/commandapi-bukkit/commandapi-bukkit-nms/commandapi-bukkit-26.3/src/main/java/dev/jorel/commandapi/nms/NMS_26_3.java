@@ -22,7 +22,6 @@ package dev.jorel.commandapi.nms;
 
 import com.mojang.brigadier.arguments.ArgumentType;
 import com.mojang.brigadier.context.CommandContext;
-import com.mojang.serialization.DynamicOps;
 import dev.jorel.commandapi.preprocessor.Differs;
 import dev.jorel.commandapi.preprocessor.NMSMeta;
 import dev.jorel.commandapi.wrappers.DoubleRange;
@@ -32,22 +31,10 @@ import net.minecraft.commands.CommandBuildContext;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.arguments.RangeArgument;
 import net.minecraft.commands.arguments.TeamColorArgument;
-import net.minecraft.commands.arguments.item.ItemInput;
-import net.minecraft.core.HolderLookup;
-import net.minecraft.core.component.DataComponentType;
-import net.minecraft.core.component.TypedDataComponent;
-import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.nbt.NbtOps;
-import net.minecraft.nbt.Tag;
-import net.minecraft.resources.Identifier;
 import org.bukkit.block.data.BlockData;
 
-import java.util.Optional;
-import java.util.function.BiFunction;
 import java.util.function.Function;
 import java.util.function.Supplier;
-import java.util.stream.Collectors;
-import java.util.stream.Stream;
 
 /**
  * NMS implementation for Minecraft 26.3
@@ -55,22 +42,17 @@ import java.util.stream.Stream;
 @NMSMeta(compatibleWith = {"26.3"})
 public class NMS_26_3 extends NMS_26_Common {
 
-	private final BiFunction<ItemInput, HolderLookup.Provider, String> serializeComponents;
-
-	public NMS_26_3(Supplier<CommandBuildContext> commandBuildContext, BiFunction<ItemInput, HolderLookup.Provider, String> serializeComponents,
+	public NMS_26_3(
+		Supplier<CommandBuildContext> commandBuildContext,
 		Function<net.minecraft.world.item.ItemStack, org.bukkit.inventory.ItemStack> itemStackToBukkit,
-		Function<net.minecraft.world.level.block.state.BlockState, BlockData> blockStateToBukkit) {
+		Function<net.minecraft.world.level.block.state.BlockState, BlockData> blockStateToBukkit
+	) {
 		super(commandBuildContext, itemStackToBukkit, blockStateToBukkit);
-		this.serializeComponents = serializeComponents;
 	}
 
 	@Override
 	public String[] compatibleVersions() {
 		return new String[]{"26.3"};
-	}
-
-	String serializeComponents(ItemInput itemInput, HolderLookup.Provider provider) {
-		return this.serializeComponents.apply(itemInput, provider);
 	}
 
 	// It looks like there is now also a "HexColorArgument"

@@ -27,7 +27,6 @@ import com.google.gson.JsonElement;
 import com.google.gson.JsonParser;
 import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.Message;
-import com.mojang.brigadier.arguments.ArgumentType;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import com.mojang.brigadier.suggestion.SuggestionProvider;
@@ -35,13 +34,11 @@ import com.mojang.datafixers.util.Pair;
 import com.mojang.logging.LogUtils;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.DataResult;
-import com.mojang.serialization.DynamicOps;
 import com.mojang.serialization.JsonOps;
 import dev.jorel.commandapi.CommandAPI;
 import dev.jorel.commandapi.CommandAPIBukkit;
 import dev.jorel.commandapi.CommandAPIHandler;
 import dev.jorel.commandapi.SafeVarHandle;
-import dev.jorel.commandapi.arguments.ArgumentSubType;
 import dev.jorel.commandapi.arguments.SuggestionProviders;
 import dev.jorel.commandapi.arguments.parser.EntitySelectorParser;
 import dev.jorel.commandapi.arguments.parser.RegistryParser;
@@ -65,24 +62,19 @@ import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.FunctionInstantiationException;
 import net.minecraft.commands.SharedSuggestionProvider;
 import net.minecraft.commands.arguments.AngleArgument;
-import net.minecraft.commands.arguments.ComponentArgument;
 import net.minecraft.commands.arguments.CompoundTagArgument;
 import net.minecraft.commands.arguments.DimensionArgument;
 import net.minecraft.commands.arguments.EntityArgument;
-import net.minecraft.commands.arguments.GameProfileArgument;
 import net.minecraft.commands.arguments.IdentifierArgument;
-import net.minecraft.commands.arguments.MessageArgument;
 import net.minecraft.commands.arguments.ObjectiveArgument;
 import net.minecraft.commands.arguments.ObjectiveCriteriaArgument;
 import net.minecraft.commands.arguments.OperationArgument;
 import net.minecraft.commands.arguments.ParticleArgument;
-import net.minecraft.commands.arguments.RangeArgument;
 import net.minecraft.commands.arguments.ResourceArgument;
 import net.minecraft.commands.arguments.ResourceKeyArgument;
 import net.minecraft.commands.arguments.ScoreHolderArgument;
 import net.minecraft.commands.arguments.ScoreboardSlotArgument;
 import net.minecraft.commands.arguments.TeamArgument;
-import net.minecraft.commands.arguments.TimeArgument;
 import net.minecraft.commands.arguments.UuidArgument;
 import net.minecraft.commands.arguments.blocks.BlockInput;
 import net.minecraft.commands.arguments.blocks.BlockPredicateArgument;
@@ -107,9 +99,6 @@ import net.minecraft.core.Direction;
 import net.minecraft.core.Holder;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.RegistryAccess;
-import net.minecraft.core.component.DataComponentType;
-import net.minecraft.core.component.Removed;
-import net.minecraft.core.component.TypedDataComponent;
 import net.minecraft.core.particles.BlockParticleOption;
 import net.minecraft.core.particles.ColorParticleOption;
 import net.minecraft.core.particles.DustColorTransitionOptions;
@@ -125,7 +114,6 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.NbtOps;
-import net.minecraft.nbt.Tag;
 import net.minecraft.network.chat.ComponentSerialization;
 import net.minecraft.resources.Identifier;
 import net.minecraft.resources.RegistryOps;
@@ -189,6 +177,7 @@ import org.bukkit.enchantments.Enchantment;
 import org.bukkit.entity.Player;
 import org.bukkit.help.HelpTopic;
 import org.bukkit.inventory.Recipe;
+import org.bukkit.inventory.meta.ItemMeta;
 import org.bukkit.potion.PotionEffectType;
 import org.bukkit.scoreboard.Objective;
 import org.bukkit.scoreboard.Team;
@@ -213,8 +202,6 @@ import java.util.function.Function;
 import java.util.function.Predicate;
 import java.util.function.Supplier;
 import java.util.function.ToIntFunction;
-import java.util.stream.Collectors;
-import java.util.stream.Stream;
 
 // Mojang-Mapped reflection
 
@@ -290,31 +277,30 @@ public abstract class NMS_Mojang_Common implements NMS<CommandSourceStack> {
 	}
 
 	@Override
-	public final Map<String, HelpTopic> getHelpMap() {
-		return helpMapTopics.get((SimpleHelpMap) Bukkit.getHelpMap());
-	}
-
-	private String serializeNMSItemStack(ItemStack is) {
-		return serialize(new ItemInput(is.typeHolder(), is.getComponentsPatch()), commandBuildContext.get());
-	}
-
-	public String serialize(ItemInput itemInput, HolderLookup.Provider provider) {
-		StringBuilder builder = new StringBuilder(itemInput.item().getRegisteredName());
-		String serializedComponents = serializeComponents(itemInput, provider);
-		if (!serializedComponents.isEmpty()) {
-			builder.append('[');
-			builder.append(serializedComponents);
-			builder.append(']');
+	public final String convert(org.bukkit.inventory.ItemStack is) {
+		NamespacedKey itemKey = is.getType().getKeyOrNull();
+		String itemString;
+		if (itemKey == null) {
+			itemString = "unknown";
+		} else {
+			itemString = itemKey.toString();
 		}
 
-		return builder.toString();
-	}
+		// Note: It looks like we don't need NMS for this
+		//  This method appears to have been added to Spigot in 1.20.6, so we still need to be version specific,
+		//  https://helpch.at/docs/1.20.6/org/bukkit/inventory/meta/ItemMeta.html#getAsComponentString()
+		//  but it could apply to other versions
+		ItemMeta itemMeta = is.getItemMeta();
+		String componentString = "";
+		if (itemMeta != null) {
+			componentString = itemMeta.getAsComponentString();
+			if (componentString.equals("[]")) {
+				// We don't want to include empty brackets
+				componentString = "";
+			}
+		}
 
-	abstract String serializeComponents(ItemInput itemInput, HolderLookup.Provider provider);
-
-	@Override
-	public final String convert(org.bukkit.inventory.ItemStack is) {
-		return serializeNMSItemStack(CraftItemStack.asNMSCopy(is));
+		return itemString + componentString;
 	}
 
 	@SuppressWarnings({"rawtypes", "unchecked"})

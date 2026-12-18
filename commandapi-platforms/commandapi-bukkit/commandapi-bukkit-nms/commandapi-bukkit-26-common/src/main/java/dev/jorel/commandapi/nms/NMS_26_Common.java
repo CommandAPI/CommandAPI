@@ -469,34 +469,6 @@ public abstract class NMS_26_Common extends NMS_Mojang_Common {
 		return Vec3Argument.vec3(centerPosition);
 	}
 
-	@Override
-	public final Map<String, HelpTopic> getHelpMap() {
-		return helpMapTopics.get((SimpleHelpMap) Bukkit.getHelpMap());
-	}
-
-	private String serializeNMSItemStack(ItemStack is) {
-		return serialize(new ItemInput(is.typeHolder(), is.getComponentsPatch()), commandBuildContext.get());
-	}
-
-	public String serialize(ItemInput itemInput, HolderLookup.Provider provider) {
-		StringBuilder builder = new StringBuilder(itemInput.item().getRegisteredName());
-		String serializedComponents = serializeComponents(itemInput, provider);
-		if (!serializedComponents.isEmpty()) {
-			builder.append('[');
-			builder.append(serializedComponents);
-			builder.append(']');
-		}
-
-		return builder.toString();
-	}
-
-	abstract String serializeComponents(ItemInput itemInput, HolderLookup.Provider provider);
-
-	@Override
-	public final String convert(org.bukkit.inventory.ItemStack is) {
-		return serializeNMSItemStack(CraftItemStack.asNMSCopy(is));
-	}
-
 	@SuppressWarnings({"rawtypes", "unchecked"})
 	@Override
 	public final String convert(ParticleData<?> particle) {

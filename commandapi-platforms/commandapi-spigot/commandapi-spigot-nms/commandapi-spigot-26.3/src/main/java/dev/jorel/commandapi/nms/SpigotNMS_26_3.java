@@ -4,7 +4,6 @@ import com.google.common.collect.ImmutableList;
 import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.logging.LogUtils;
-import com.mojang.serialization.DynamicOps;
 import dev.jorel.commandapi.CommandAPI;
 import dev.jorel.commandapi.CommandAPIBukkit;
 import dev.jorel.commandapi.CommandAPIHandler;
@@ -14,15 +13,6 @@ import net.minecraft.commands.CommandBuildContext;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.commands.arguments.TeamColorArgument;
-import net.minecraft.commands.arguments.item.ItemInput;
-import net.minecraft.core.HolderLookup;
-import net.minecraft.core.component.DataComponentType;
-import net.minecraft.core.component.Removed;
-import net.minecraft.core.component.TypedDataComponent;
-import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.nbt.NbtOps;
-import net.minecraft.nbt.Tag;
-import net.minecraft.resources.Identifier;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.ServerFunctionLibrary;
 import net.minecraft.server.packs.PackResources;
@@ -51,8 +41,6 @@ import java.util.Iterator;
 import java.util.List;
 import java.util.Objects;
 import java.util.concurrent.CompletableFuture;
-import java.util.stream.Collectors;
-import java.util.stream.Stream;
 
 
 public class SpigotNMS_26_3 extends SpigotNMS_26_Common {
@@ -77,28 +65,6 @@ public class SpigotNMS_26_3 extends SpigotNMS_26_Common {
 		super(config);
 	}
 
-	private String serializeComponents(ItemInput itemInput, HolderLookup.Provider provider) {
-		DynamicOps<Tag> serializationContext = provider.createSerializationContext(NbtOps.INSTANCE);
-		return itemInput.components().entrySet().stream().flatMap((entry) -> {
-			DataComponentType<?> type = entry.getKey();
-			Identifier identifier = BuiltInRegistries.DATA_COMPONENT_TYPE.getKey(type);
-			if (identifier == null) {
-				return Stream.empty();
-			} else {
-				Object value = entry.getValue();
-				if (!Removed.isRemoved(value)) {
-					TypedDataComponent<?> typedDataComponent = TypedDataComponent.createUnchecked(type, value);
-					return typedDataComponent.encodeValue(serializationContext).result().stream().map((tag) -> {
-						String componentString = identifier.toString();
-						return componentString + "=" + tag;
-					});
-				} else {
-					return Stream.of("!" + identifier);
-				}
-			}
-		}).collect(Collectors.joining(String.valueOf(',')));
-	}
-
 	@Differs(from = "26.1", by = "ColorArgument -> TeamColorArgument")
 	@Override
 	public ChatColor getChatColor(CommandContext<CommandSourceStack> cmdCtx, String key) {
@@ -109,7 +75,7 @@ public class SpigotNMS_26_3 extends SpigotNMS_26_Common {
 	@Override
 	public NMS_26_Common bukkitNMS() {
 		if (bukkitNMS == null) {
-			this.bukkitNMS = new NMS_26_3(() -> COMMAND_BUILD_CONTEXT, this::serializeComponents, CraftItemStack::asBukkitCopy, CraftBlockData::fromData);
+			this.bukkitNMS = new NMS_26_3(() -> COMMAND_BUILD_CONTEXT, CraftItemStack::asBukkitCopy, CraftBlockData::fromData);
 		}
 		return bukkitNMS;
 	}

@@ -288,17 +288,12 @@ public class NMS_26_4 extends NMS_Mojang_Common {
 	}
 
 	// TODO: Need these?
-	private final BiFunction<ItemInput, HolderLookup.Provider, String> serializeComponents;
-
-	public NMS_26_4(Supplier<CommandBuildContext> commandBuildContext, BiFunction<ItemInput, HolderLookup.Provider, String> serializeComponents,
+	public NMS_26_4(
+		Supplier<CommandBuildContext> commandBuildContext,
 		Function<net.minecraft.world.item.ItemStack, org.bukkit.inventory.ItemStack> itemStackToBukkit,
-		Function<net.minecraft.world.level.block.state.BlockState, BlockData> blockStateToBukkit) {
+		Function<net.minecraft.world.level.block.state.BlockState, BlockData> blockStateToBukkit
+	) {
 		super(commandBuildContext, itemStackToBukkit, blockStateToBukkit);
-		this.serializeComponents = serializeComponents;
-	}
-
-	String serializeComponents(ItemInput itemInput, HolderLookup.Provider provider) {
-		return this.serializeComponents.apply(itemInput, provider);
 	}
 
 	// It looks like there is now also a "HexColorArgument"
