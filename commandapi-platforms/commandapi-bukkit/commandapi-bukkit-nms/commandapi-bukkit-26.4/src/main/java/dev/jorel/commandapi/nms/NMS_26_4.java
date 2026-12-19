@@ -20,37 +20,67 @@
  *******************************************************************************/
 package dev.jorel.commandapi.nms;
 
+import com.google.common.io.Files;
+import com.google.gson.GsonBuilder;
+import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.arguments.ArgumentType;
 import com.mojang.brigadier.context.CommandContext;
+import com.mojang.brigadier.exceptions.CommandSyntaxException;
+import com.mojang.brigadier.suggestion.SuggestionProvider;
 import dev.jorel.commandapi.arguments.ArgumentSubType;
+import dev.jorel.commandapi.arguments.SuggestionProviders;
 import dev.jorel.commandapi.preprocessor.Differs;
 import dev.jorel.commandapi.preprocessor.NMSMeta;
 import dev.jorel.commandapi.wrappers.DoubleRange;
 import dev.jorel.commandapi.wrappers.IntegerRange;
+import dev.jorel.commandapi.wrappers.SimpleFunctionWrapper;
+import net.minecraft.advancements.AdvancementHolder;
 import net.minecraft.advancements.predicates.MinMaxBounds;
-import net.minecraft.commands.CommandBuildContext;
-import net.minecraft.commands.CommandSourceStack;
+import net.minecraft.commands.*;
 import net.minecraft.commands.arguments.*;
 import net.minecraft.commands.arguments.blocks.BlockPredicateArgument;
 import net.minecraft.commands.arguments.blocks.BlockStateArgument;
 import net.minecraft.commands.arguments.coordinates.*;
 import net.minecraft.commands.arguments.item.FunctionArgument;
 import net.minecraft.commands.arguments.item.ItemArgument;
-import net.minecraft.commands.arguments.item.ItemInput;
 import net.minecraft.commands.arguments.item.ItemPredicateArgument;
-import net.minecraft.core.HolderLookup;
+import net.minecraft.commands.functions.CommandFunction;
+import net.minecraft.commands.functions.InstantiatedFunction;
+import net.minecraft.commands.suggestions.SuggestionContext;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.ServerFunctionManager;
+import net.minecraft.sounds.SoundEvent;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.item.crafting.RecipeHolder;
+import net.minecraft.world.scores.ScoreHolder;
+import org.bukkit.NamespacedKey;
+import org.bukkit.advancement.Advancement;
 import org.bukkit.block.data.BlockData;
+import org.bukkit.inventory.Recipe;
 
+import java.io.File;
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.util.*;
 import java.util.function.BiFunction;
 import java.util.function.Function;
-import java.util.function.Supplier;
+import java.util.stream.Stream;
 
 /**
  * NMS implementation for Minecraft 26.4
  */
 @NMSMeta(compatibleWith = {"26.4"})
 public class NMS_26_4 extends NMS_Mojang_Common {
+	public NMS_26_4(
+		Function<net.minecraft.world.item.ItemStack, org.bukkit.inventory.ItemStack> itemStackToBukkit,
+		Function<net.minecraft.world.level.block.state.BlockState, BlockData> blockStateToBukkit
+	) {
+		super(itemStackToBukkit, blockStateToBukkit);
+	}
 
 	@Differs(from = "26.3", by = "ResourceKeyArgument -> ResourceArgument")
 	@Override
@@ -92,6 +122,12 @@ public class NMS_26_4 extends NMS_Mojang_Common {
 	@Override
 	public ArgumentType<?> _ArgumentChatComponent() {
 		return ComponentArgument.textComponent();
+	}
+
+	@Differs(from = "26.1", by = "ColorArgument -> TeamColorArgument")
+	@Override
+	public final ArgumentType<?> _ArgumentChatFormat() {
+		return TeamColorArgument.teamColor();
 	}
 
 	@Differs(from = "26.3", by = "DimensionArgument dimension() -> ArgumentType<ResourceKey<Level>> dimension()")
@@ -163,6 +199,13 @@ public class NMS_26_4 extends NMS_Mojang_Common {
 	@Differs(from = "26.3", by = "resource(CommandBuildContext, ResourceKey<Registry<T>>) -> resource(ResourceKey<Registry<T>>)")
 	@Override
 	public ArgumentType<?> _ArgumentMobEffect() {
+		// NOTE: The vanilla effect command uses ResourceOrTagArgument.resourceOrTag(Registries.MOB_EFFECT).
+		//  This seems to allow specifying only a single effect like we currently support, or a tag which
+		//  somehow maps to multiple effects (https://minecraft.wiki/w/Commands/effect#History:~:text=now%20accepts%20mob%20effect%20tags).
+		//  We could add that capability to the API, though PotionEffectArgument would need to be capable of returning
+		//  multiple arguments.
+		//  I'm not sure if the mob effect registry has tags in versions prior to 26.4, but ResourceOrTagArgument
+		//  seems to exist in earlier versions, so maybe this would also apply to them?
 		return ResourceArgument.resource(Registries.MOB_EFFECT);
 	}
 
@@ -257,10 +300,10 @@ public class NMS_26_4 extends NMS_Mojang_Common {
 	@Differs(from = "26.3", by = "TimeArgument time() -> ArgumentType<Integer> unboundedTime()")
 	@Override
 	public final ArgumentType<?> _ArgumentTime() {
-		// TODO: The TimeArgument now supports a minnimum and maximum time value.
+		// NOTE: The TimeArgument now supports a minimum and maximum time value.
 		//  We could expose this in the API.
-		//  It also looks like the TimeArgument has supported a minnimum time for a while now,
-		//  but our API only lets you get the default minnimum of 0.
+		//  It also looks like the TimeArgument has supported a minimum time for a while now,
+		//  but our API only lets you get the default minimum of 0.
 		return TimeArgument.time(0);
 	}
 
@@ -287,20 +330,11 @@ public class NMS_26_4 extends NMS_Mojang_Common {
 		return new String[]{"26.4"};
 	}
 
-	// TODO: Need these?
-	public NMS_26_4(
-		Supplier<CommandBuildContext> commandBuildContext,
-		Function<net.minecraft.world.item.ItemStack, org.bukkit.inventory.ItemStack> itemStackToBukkit,
-		Function<net.minecraft.world.level.block.state.BlockState, BlockData> blockStateToBukkit
-	) {
-		super(commandBuildContext, itemStackToBukkit, blockStateToBukkit);
-	}
-
-	// It looks like there is now also a "HexColorArgument"
-	@Differs(from = "26.1", by = "ColorArgument -> TeamColorArgument")
+	@Differs(from = "26.3", by = "ResourceKeyArgument -> ResourceArgument")
 	@Override
-	public final ArgumentType<?> _ArgumentChatFormat() {
-		return TeamColorArgument.teamColor();
+	public Advancement getAdvancement(CommandContext<CommandSourceStack> cmdCtx, String key)
+		throws CommandSyntaxException {
+		return AdvancementHolder.wrap(ResourceArgument.getAdvancement(cmdCtx, key)).toBukkit();
 	}
 
 	@Differs(from = "26.1", by = "net.minecraft.advancements.criterion.MinMaxBounds -> net.minecraft.advancements.predicates.MinMaxBounds")
@@ -314,6 +348,14 @@ public class NMS_26_4 extends NMS_Mojang_Common {
 		return new DoubleRange(low, high);
 	}
 
+	@Differs(from = "26.3", by = "CommandFunction#instatiate(CompoundTag, CommandDispatcher) -> CommandFunction#instatiate(CompoundTag)")
+	@Override
+	protected InstantiatedFunction<CommandSourceStack> instantiateCommandFunction(
+		CommandFunction<CommandSourceStack> commandFunction
+	) throws FunctionInstantiationException {
+		return commandFunction.instantiate(null);
+	}
+
 	@Differs(from = "26.1", by = "net.minecraft.advancements.criterion.MinMaxBounds -> net.minecraft.advancements.predicates.MinMaxBounds")
 	@Override
 	public IntegerRange getIntRange(CommandContext<CommandSourceStack> cmdCtx, String key) {
@@ -323,5 +365,98 @@ public class NMS_26_4 extends NMS_Mojang_Common {
 		final int low = lowBoxed == null ? Integer.MIN_VALUE : lowBoxed;
 		final int high = highBoxed == null ? Integer.MAX_VALUE : highBoxed;
 		return new IntegerRange(low, high);
+	}
+
+	@Differs(from = "26.3", by = "ResourceKeyArgument#getRecipe -> ResourceArgument#getLearnableRecipe")
+	@Override
+	public final <T extends Recipe> T getRecipe(CommandContext<CommandSourceStack> cmdCtx, String key, BiFunction<NamespacedKey, Recipe, T> result) throws CommandSyntaxException {
+		RecipeHolder<?> recipe = ResourceArgument.getLearnableRecipe(cmdCtx, key);
+		return result.apply(fromResourceLocation(recipe.id().identifier()), recipe.toBukkitRecipe());
+	}
+
+	@Differs(from = "26.3", by = "ScoreHolderArgument#getNames now accepts WildcardSupplier as 3rd argument")
+	@Override
+	public final Collection<String> getScoreHolderMultiple(CommandContext<CommandSourceStack> cmdCtx, String key) throws CommandSyntaxException {
+		// In the vanilla scoreboard command, TRACKED_PLAYERS_WILDCARD is always used for multiple score holders.
+		//  It looks like this makes it so that giving a wildcard ("*") successfully selects all players
+		final Collection<? extends ScoreHolder> scoreHolders = ScoreHolderArgument.getNames(cmdCtx, key, ScoreHolderArgument.TRACKED_PLAYERS_WILDCARD);
+		Set<String> scoreHolderNames = new HashSet<>();
+		for (ScoreHolder scoreHolder : scoreHolders) {
+			scoreHolderNames.add(scoreHolder.getScoreboardName());
+		}
+		return scoreHolderNames;
+	}
+
+	@Differs(from = "26.3", by = "ScoreHolderArgument#getNames now accepts WildcardSupplier as 3rd argument")
+	@Override
+	public final String getScoreHolderSingle(CommandContext<CommandSourceStack> cmdCtx, String key) throws CommandSyntaxException {
+		// In the vanilla scoreboard command, EMPTY_WILDCARD is always used for single score holders.
+		//  It looks like this makes it so that giving a wildcard ("*" = all players) to a single
+		//  score holder argument makes it fail with "no target given" rather than the "first" player.
+		return ScoreHolderArgument.getName(cmdCtx, key, ScoreHolderArgument.EMPTY_WILDCARD).getScoreboardName();
+	}
+
+	@Differs(from = "26.3", by = "SharedSuggestionProvider -> SuggestionContext")
+	@Differs(from = "26.3", by = "CommandSourceStack#getAvailableSounds removed")
+	@Override
+	public final SuggestionProvider<CommandSourceStack> getSuggestionProvider(SuggestionProviders provider) {
+		return switch (provider) {
+			case FUNCTION -> (context, builder) -> {
+				ServerFunctionManager functionData = this.<MinecraftServer>getMinecraftServer().getFunctions();
+				SuggestionContext.suggestResource(functionData.getTagNames(), builder, "#");
+				return SuggestionContext.suggestResource(functionData.getFunctionNames(), builder);
+			};
+			case RECIPES -> (cmdCtx, builder) -> SuggestionContext.suggestResource(this.<MinecraftServer>getMinecraftServer().getRecipeManager()
+				.getRecipes().stream().map(holder -> holder.id().identifier()), builder);
+			case SOUNDS ->
+				(cmdCtx, builder) -> {
+					// NOTE: net.minecraft.commands.suggestions.SuggestAvailableSounds still somehow calls
+					//  context.getSource().availableSounds(). Somehow, it is working with a
+					//  CommandContext<? extends SuggestionContext> instead of CommandContext<CommandSourceStack>,
+					//  so the `availableSounds` method is available. Should we have a SuggestionContext here?
+					//  Either way, in previous versions and this version, the following line of code is
+					//  what ends up being called anyway.
+					Stream<Identifier> availableSounds = BuiltInRegistries.SOUND_EVENT.stream().map(SoundEvent::location);
+					return SuggestionContext.suggestResource(availableSounds, builder);
+				};
+			case ADVANCEMENTS -> (cmdCtx, builder) -> SuggestionContext.suggestResource(this.<MinecraftServer>getMinecraftServer().getAdvancements()
+				.getAllAdvancements().stream().map(AdvancementHolder::id), builder);
+			case LOOT_TABLES ->
+				(cmdCtx, builder) -> {
+					// TODO: Test this actually works
+					final List<Identifier> LootTableKeys = this.<MinecraftServer>getMinecraftServer().reloadableRegistries().lookup().lookupOrThrow(Registries.LOOT_TABLE).listElementIds().map(ResourceKey::identifier).toList();
+					return SuggestionContext.suggestResource(LootTableKeys, builder);
+				};
+			case BIOMES -> _ArgumentSyntheticBiome()::listSuggestions;
+			case ENTITIES -> (cmdCtx, builder) -> SuggestionContext.suggestResource(
+				BuiltInRegistries.ENTITY_TYPE
+					.stream()
+					.filter(type -> type.isEnabled(cmdCtx.getSource().enabledFeatures()) && type.canSummon()),
+				builder, EntityType::getKey, EntityType::getDescription
+			);
+			case POTION_EFFECTS ->
+				(context, builder) -> SuggestionContext.suggestResource(BuiltInRegistries.MOB_EFFECT.keySet(), builder);
+		};
+	}
+
+	@Differs(from = "26.3", by = "ServerFunctionManager#getTag wraps a null result in an optional, instead of returning an empty List")
+	@Override
+	public final SimpleFunctionWrapper[] getTag(NamespacedKey key) {
+		Collection<CommandFunction<CommandSourceStack>> customFunctions = this.<MinecraftServer>getMinecraftServer().getFunctions()
+			.getTag(Identifier.fromNamespaceAndPath(key.getNamespace(), key.getKey()))
+			.orElse(List.of());
+		SimpleFunctionWrapper[] convertedCustomFunctions = new SimpleFunctionWrapper[customFunctions.size()];
+		int index = 0;
+		for (CommandFunction<CommandSourceStack> customFunction : customFunctions) {
+			convertedCustomFunctions[index++] = convertFunction(customFunction);
+		}
+		return convertedCustomFunctions;
+	}
+
+	@Differs(from = "26.3", by = "net.minecraft.commands.synchronization.ArgumentUtils -> net.minecraft.commands.ArgumentUtils")
+	@Override
+	public final void createDispatcherFile(File file, CommandDispatcher<CommandSourceStack> dispatcher) throws IOException {
+		Files.asCharSink(file, StandardCharsets.UTF_8).write(new GsonBuilder().setPrettyPrinting().create()
+			.toJson(ArgumentUtils.serializeNodeToJson(dispatcher, dispatcher.getRoot())));
 	}
 }

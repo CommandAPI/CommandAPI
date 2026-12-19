@@ -20,16 +20,12 @@
  *******************************************************************************/
 package dev.jorel.commandapi.nms;
 
-import com.google.common.io.Files;
-import com.google.gson.Gson;
-import com.google.gson.GsonBuilder;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonParser;
 import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.Message;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
-import com.mojang.brigadier.suggestion.SuggestionProvider;
 import com.mojang.datafixers.util.Pair;
 import com.mojang.logging.LogUtils;
 import com.mojang.serialization.Codec;
@@ -39,13 +35,11 @@ import dev.jorel.commandapi.CommandAPI;
 import dev.jorel.commandapi.CommandAPIBukkit;
 import dev.jorel.commandapi.CommandAPIHandler;
 import dev.jorel.commandapi.SafeVarHandle;
-import dev.jorel.commandapi.arguments.SuggestionProviders;
 import dev.jorel.commandapi.arguments.parser.EntitySelectorParser;
 import dev.jorel.commandapi.arguments.parser.RegistryParser;
 import dev.jorel.commandapi.commandsenders.AbstractCommandSender;
 import dev.jorel.commandapi.commandsenders.BukkitCommandSender;
 import dev.jorel.commandapi.commandsenders.BukkitNativeProxyCommandSender;
-import dev.jorel.commandapi.preprocessor.Differs;
 import dev.jorel.commandapi.preprocessor.RequireField;
 import dev.jorel.commandapi.wrappers.FunctionWrapper;
 import dev.jorel.commandapi.wrappers.Location2D;
@@ -55,12 +49,9 @@ import dev.jorel.commandapi.wrappers.ParticleData;
 import dev.jorel.commandapi.wrappers.Rotation;
 import dev.jorel.commandapi.wrappers.ScoreboardSlot;
 import dev.jorel.commandapi.wrappers.SimpleFunctionWrapper;
-import net.minecraft.advancements.AdvancementHolder;
-import net.minecraft.commands.CommandBuildContext;
 import net.minecraft.commands.CommandResultCallback;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.FunctionInstantiationException;
-import net.minecraft.commands.SharedSuggestionProvider;
 import net.minecraft.commands.arguments.AngleArgument;
 import net.minecraft.commands.arguments.CompoundTagArgument;
 import net.minecraft.commands.arguments.DimensionArgument;
@@ -71,8 +62,6 @@ import net.minecraft.commands.arguments.ObjectiveCriteriaArgument;
 import net.minecraft.commands.arguments.OperationArgument;
 import net.minecraft.commands.arguments.ParticleArgument;
 import net.minecraft.commands.arguments.ResourceArgument;
-import net.minecraft.commands.arguments.ResourceKeyArgument;
-import net.minecraft.commands.arguments.ScoreHolderArgument;
 import net.minecraft.commands.arguments.ScoreboardSlotArgument;
 import net.minecraft.commands.arguments.TeamArgument;
 import net.minecraft.commands.arguments.UuidArgument;
@@ -93,12 +82,9 @@ import net.minecraft.commands.arguments.selector.EntitySelector;
 import net.minecraft.commands.execution.ExecutionContext;
 import net.minecraft.commands.functions.CommandFunction;
 import net.minecraft.commands.functions.InstantiatedFunction;
-import net.minecraft.commands.synchronization.ArgumentUtils;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.Holder;
-import net.minecraft.core.HolderLookup;
-import net.minecraft.core.RegistryAccess;
 import net.minecraft.core.particles.BlockParticleOption;
 import net.minecraft.core.particles.ColorParticleOption;
 import net.minecraft.core.particles.DustColorTransitionOptions;
@@ -116,8 +102,6 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.NbtOps;
 import net.minecraft.network.chat.ComponentSerialization;
 import net.minecraft.resources.Identifier;
-import net.minecraft.resources.RegistryOps;
-import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.ServerFunctionLibrary;
 import net.minecraft.server.ServerFunctionManager;
@@ -130,13 +114,11 @@ import net.minecraft.util.profiling.ProfilerFiller;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.crafting.RecipeHolder;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.pattern.BlockInWorld;
 import net.minecraft.world.level.gameevent.BlockPositionSource;
 import net.minecraft.world.phys.Vec2;
 import net.minecraft.world.phys.Vec3;
-import net.minecraft.world.scores.ScoreHolder;
 import org.bukkit.Axis;
 import org.bukkit.Bukkit;
 import org.bukkit.Color;
@@ -152,7 +134,6 @@ import org.bukkit.Vibration;
 import org.bukkit.Vibration.Destination;
 import org.bukkit.Vibration.Destination.BlockDestination;
 import org.bukkit.World;
-import org.bukkit.advancement.Advancement;
 import org.bukkit.block.Biome;
 import org.bukkit.block.Block;
 import org.bukkit.block.BlockState;
@@ -176,18 +157,13 @@ import org.bukkit.craftbukkit.potion.CraftPotionEffectType;
 import org.bukkit.enchantments.Enchantment;
 import org.bukkit.entity.Player;
 import org.bukkit.help.HelpTopic;
-import org.bukkit.inventory.Recipe;
 import org.bukkit.inventory.meta.ItemMeta;
 import org.bukkit.potion.PotionEffectType;
 import org.bukkit.scoreboard.Objective;
 import org.bukkit.scoreboard.Team;
 
-import java.io.File;
-import java.io.IOException;
 import java.lang.reflect.Field;
-import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
-import java.util.Collection;
 import java.util.EnumSet;
 import java.util.HashSet;
 import java.util.List;
@@ -197,10 +173,8 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.atomic.AtomicInteger;
-import java.util.function.BiFunction;
 import java.util.function.Function;
 import java.util.function.Predicate;
-import java.util.function.Supplier;
 import java.util.function.ToIntFunction;
 
 // Mojang-Mapped reflection
@@ -220,25 +194,21 @@ public abstract class NMS_Mojang_Common implements NMS<CommandSourceStack> {
 	// private static final SafeVarHandle<ItemInput, CompoundTag> itemInput;
 	private static final SafeVarHandle<BlockInput, CompoundTag> blockInputTag;
 
-	// Derived from net.minecraft.commands.Commands;
-	private final Supplier<CommandBuildContext> commandBuildContext;
-
 	// This class is compiled against Spigot, but CraftBukkit's conversion methods differ on Paper (for example,
 	//  Paper 26.3's CraftItemStack#asBukkitCopy takes an ItemInstance). The platform implementations, which are
 	//  compiled against their own server, provide these conversions.
 	private final Function<ItemStack, org.bukkit.inventory.ItemStack> itemStackToBukkit;
 	private final Function<net.minecraft.world.level.block.state.BlockState, BlockData> blockStateToBukkit;
 
-	public NMS_Mojang_Common(Supplier<CommandBuildContext> commandBuildContext,
+	public NMS_Mojang_Common(
 		Function<ItemStack, org.bukkit.inventory.ItemStack> itemStackToBukkit,
-		Function<net.minecraft.world.level.block.state.BlockState, BlockData> blockStateToBukkit) {
-		this.commandBuildContext = commandBuildContext;
+		Function<net.minecraft.world.level.block.state.BlockState, BlockData> blockStateToBukkit
+	) {
 		this.itemStackToBukkit = itemStackToBukkit;
 		this.blockStateToBukkit = blockStateToBukkit;
 	}
 
-	// Compute all var handles all in one go so we don't do this during main server
-	// runtime
+	// Compute all var handles all in one go so we don't do this during main server runtime
 	static {
 		helpMapTopics = SafeVarHandle.ofOrNull(SimpleHelpMap.class, "helpTopics", "helpTopics", Map.class);
 		// For some reason, MethodHandles fails for this field, but Field works okay
@@ -247,33 +217,8 @@ public abstract class NMS_Mojang_Common implements NMS<CommandSourceStack> {
 		blockInputTag = SafeVarHandle.ofOrNull(BlockInput.class, "tag", "tag", CompoundTag.class);
 	}
 
-	// Implementation taken from io.papermc.paper.adventure.WrapperAwareSerializer#deserialize(Component)
-	String toJson(net.minecraft.network.chat.Component component) {
-		MinecraftServer server = this.getMinecraftServer();
-		RegistryAccess.Frozen access = server.registryAccess();
-		RegistryOps<JsonElement> ops = access.createSerializationContext(JsonOps.INSTANCE);
-		JsonElement element = ComponentSerialization.CODEC.encodeStart(ops, component)
-			.getOrThrow(s -> new RuntimeException("Failed to encode Minecraft Component: " + component + "; " + s));
-		return new Gson().toJson(element);
-	}
-
-	net.minecraft.network.chat.Component fromJson(String json) {
-		Pair<net.minecraft.network.chat.Component, JsonElement> result = ComponentSerialization.CODEC.decode(JsonOps.INSTANCE, JsonParser.parseString(json))
-			.getOrThrow(s -> new RuntimeException("Failed to decode Component: " + json + "; " + s));
-		return result.getFirst();
-	}
-
-	public NamespacedKey fromResourceLocation(Identifier key) {
+	protected final NamespacedKey fromResourceLocation(Identifier key) {
 		return NamespacedKey.fromString(key.getNamespace() + ":" + key.getPath());
-	}
-
-	protected CommandBuildContext getCommandBuildContext() {
-		return commandBuildContext.get();
-	}
-
-	@Override
-	public final Map<String, HelpTopic> getHelpMap() {
-		return helpMapTopics.get((SimpleHelpMap) Bukkit.getHelpMap());
 	}
 
 	@Override
@@ -330,81 +275,6 @@ public abstract class NMS_Mojang_Common implements NMS<CommandSourceStack> {
 	}
 
 	@Override
-	public final void createDispatcherFile(File file, CommandDispatcher<CommandSourceStack> dispatcher) throws IOException {
-		Files.asCharSink(file, StandardCharsets.UTF_8).write(new GsonBuilder().setPrettyPrinting().create()
-			.toJson(ArgumentUtils.serializeNodeToJson(dispatcher, dispatcher.getRoot())));
-	}
-
-	/**
-	 * An implementation of {@link ServerFunctionManager#execute(CommandFunction, CommandSourceStack)} with a specified
-	 * command result callback instead of {@link CommandResultCallback.EMPTY}
-	 *
-	 * @param commandFunction the command function to run
-	 * @param css             the command source stack to execute this command
-	 * @return the result of our function. This is either 0 is the command failed, or greater than 0 if the command succeeded
-	 */
-	private final int runCommandFunction(CommandFunction<CommandSourceStack> commandFunction, CommandSourceStack css) {
-		// Profile the function. We want to simulate the execution sequence exactly
-		ProfilerFiller profiler = Profiler.get();
-		profiler.push(() -> "function " + commandFunction.id());
-
-		// Store our function result
-		AtomicInteger result = new AtomicInteger();
-		CommandResultCallback onCommandResult = (succeeded, resultValue) -> result.set(resultValue);
-
-		try {
-			final InstantiatedFunction<CommandSourceStack> instantiatedFunction = commandFunction.instantiate((CompoundTag) null,
-				CommandAPIBukkit.<CommandSourceStack>get().getBrigadierDispatcher());
-			net.minecraft.commands.Commands.executeCommandInContext(css, (executioncontext) -> {
-				ExecutionContext.queueInitialFunctionCall(executioncontext, instantiatedFunction, css, onCommandResult);
-			});
-		} catch (FunctionInstantiationException functionInstantiationException) {
-			// We don't care if the function failed to instantiate
-			assert true;
-		} catch (Exception exception) {
-			LogUtils.getLogger().warn("Failed to execute function {}", commandFunction.id(), exception);
-		} finally {
-			profiler.pop();
-		}
-
-		return result.get();
-	}
-
-	// Converts NMS function to SimpleFunctionWrapper
-	private final SimpleFunctionWrapper convertFunction(CommandFunction<CommandSourceStack> commandFunction) {
-		ToIntFunction<CommandSourceStack> appliedObj = (CommandSourceStack css) -> runCommandFunction(commandFunction, css);
-
-		// Unpack the commands by instantiating the function with no CSS, then retrieving its entries
-		String[] commands = new String[0];
-		try {
-			final InstantiatedFunction<CommandSourceStack> instantiatedFunction = commandFunction.instantiate((CompoundTag) null,
-				CommandAPIBukkit.<CommandSourceStack>get().getBrigadierDispatcher());
-
-			List<?> cArr = instantiatedFunction.entries();
-			commands = new String[cArr.size()];
-			for (int i = 0, size = cArr.size(); i < size; i++) {
-				commands[i] = cArr.get(i).toString();
-			}
-		} catch (FunctionInstantiationException functionInstantiationException) {
-			// We don't care if the function failed to instantiate
-			assert true;
-		}
-		return new SimpleFunctionWrapper(fromResourceLocation(commandFunction.id()), appliedObj, commands);
-	}
-
-	@Override
-	public final HelpTopic generateHelpTopic(String commandName, String shortDescription, String fullDescription,
-											 String permission) {
-		return new CustomHelpTopic(commandName, shortDescription, fullDescription, permission);
-	}
-
-	@Override
-	public Advancement getAdvancement(CommandContext<CommandSourceStack> cmdCtx, String key)
-		throws CommandSyntaxException {
-		return ResourceKeyArgument.getAdvancement(cmdCtx, key).toBukkit();
-	}
-
-	@Override
 	public final float getAngle(CommandContext<CommandSourceStack> cmdCtx, String key) throws CommandSyntaxException {
 		return AngleArgument.getAngle(cmdCtx, key);
 	}
@@ -458,21 +328,6 @@ public abstract class NMS_Mojang_Common implements NMS<CommandSourceStack> {
 	}
 
 	@Override
-	public CommandSourceStack getBrigadierSourceFromCommandSender(
-		AbstractCommandSender<? extends CommandSender> sender) {
-		return VanillaCommandWrapper.getListener(sender.getSource());
-	}
-
-	@Override
-	public final BukkitCommandSender<? extends CommandSender> getCommandSenderFromCommandSource(CommandSourceStack css) {
-		try {
-			return CommandAPIBukkit.get().wrapCommandSender(css.getBukkitSender());
-		} catch (UnsupportedOperationException e) {
-			return null;
-		}
-	}
-
-	@Override
 	public final World getDimension(CommandContext<CommandSourceStack> cmdCtx, String key)
 		throws CommandSyntaxException {
 		return DimensionArgument.getDimension(cmdCtx, key).getWorld();
@@ -488,7 +343,6 @@ public abstract class NMS_Mojang_Common implements NMS<CommandSourceStack> {
 
 	@Override
 	public final EntitySelectorParser getEntitySelector(CommandContext<CommandSourceStack> cmdCtx, String str) {
-
 		// We override the rule whereby players need "minecraft.command.selector" and
 		// have to have level 2 permissions in order to use entity selectors. We're
 		// trying to allow entity selectors to be used by anyone that registers a
@@ -516,7 +370,7 @@ public abstract class NMS_Mojang_Common implements NMS<CommandSourceStack> {
 					}
 				} catch (CommandSyntaxException e) {
 					if (allowEmpty) {
-						return new ArrayList<Player>();
+						return new ArrayList<>();
 					} else {
 						throw e;
 					}
@@ -535,7 +389,7 @@ public abstract class NMS_Mojang_Common implements NMS<CommandSourceStack> {
 					}
 				} catch (CommandSyntaxException e) {
 					if (allowEmpty) {
-						return new ArrayList<org.bukkit.entity.Entity>();
+						return new ArrayList<>();
 					} else {
 						throw e;
 					}
@@ -547,7 +401,66 @@ public abstract class NMS_Mojang_Common implements NMS<CommandSourceStack> {
 	@SuppressWarnings("deprecation")
 	@Override
 	public final org.bukkit.entity.EntityType getEntityType(CommandContext<CommandSourceStack> cmdCtx, String key) throws CommandSyntaxException {
-		return org.bukkit.entity.EntityType.fromName(net.minecraft.world.entity.EntityType.getKey(ResourceArgument.getSummonableEntityType(cmdCtx, key).value()).getPath());
+		return org.bukkit.entity.EntityType.fromName(EntityType.getKey(ResourceArgument.getSummonableEntityType(cmdCtx, key).value()).getPath());
+	}
+
+	protected abstract InstantiatedFunction<CommandSourceStack> instantiateCommandFunction(
+		CommandFunction<CommandSourceStack> commandFunction
+	) throws FunctionInstantiationException;
+
+	/**
+	 * An implementation of {@link ServerFunctionManager#execute(CommandFunction, CommandSourceStack)} with a specified
+	 * command result callback instead of {@link CommandResultCallback.EMPTY}
+	 *
+	 * @param commandFunction the command function to run
+	 * @param css             the command source stack to execute this command
+	 * @return the result of our function. This is either 0 is the command failed, or greater than 0 if the command succeeded
+	 */
+	private int runCommandFunction(CommandFunction<CommandSourceStack> commandFunction, CommandSourceStack css) {
+		// Profile the function. We want to simulate the execution sequence exactly
+		ProfilerFiller profiler = Profiler.get();
+		profiler.push(() -> "function " + commandFunction.id());
+
+		// Store our function result
+		AtomicInteger result = new AtomicInteger();
+		CommandResultCallback onCommandResult = (succeeded, resultValue) -> result.set(resultValue);
+
+		try {
+			final InstantiatedFunction<CommandSourceStack> instantiatedFunction = instantiateCommandFunction(commandFunction);
+			net.minecraft.commands.Commands.executeCommandInContext(css, (executioncontext) -> {
+				ExecutionContext.queueInitialFunctionCall(executioncontext, instantiatedFunction, css, onCommandResult);
+			});
+		} catch (FunctionInstantiationException functionInstantiationException) {
+			// We don't care if the function failed to instantiate
+			assert true;
+		} catch (Exception exception) {
+			LogUtils.getLogger().warn("Failed to execute function {}", commandFunction.id(), exception);
+		} finally {
+			profiler.pop();
+		}
+
+		return result.get();
+	}
+
+	// Converts NMS function to SimpleFunctionWrapper
+	protected SimpleFunctionWrapper convertFunction(CommandFunction<CommandSourceStack> commandFunction) {
+		ToIntFunction<CommandSourceStack> appliedObj = (CommandSourceStack css) -> runCommandFunction(commandFunction, css);
+
+		// Unpack the commands by instantiating the function with no CSS, then retrieving its entries
+		String[] commands = new String[0];
+		try {
+			final InstantiatedFunction<CommandSourceStack> instantiatedFunction = instantiateCommandFunction(commandFunction);
+
+			List<?> cArr = instantiatedFunction.entries();
+			commands = new String[cArr.size()];
+			for (int i = 0, size = cArr.size(); i < size; i++) {
+				commands[i] = cArr.get(i).toString();
+			}
+		} catch (FunctionInstantiationException functionInstantiationException) {
+			// We don't care if the function failed to instantiate
+			assert true;
+		}
+		return new SimpleFunctionWrapper(fromResourceLocation(commandFunction.id()), appliedObj, commands);
 	}
 
 	@Override
@@ -564,7 +477,7 @@ public abstract class NMS_Mojang_Common implements NMS<CommandSourceStack> {
 	}
 
 	@Override
-	public SimpleFunctionWrapper getFunction(NamespacedKey key) {
+	public final SimpleFunctionWrapper getFunction(NamespacedKey key) {
 		final Identifier identifier = Identifier.fromNamespaceAndPath(key.getNamespace(), key.getKey());
 		Optional<CommandFunction<CommandSourceStack>> commandFunctionOptional = this
 			.<MinecraftServer>getMinecraftServer().getFunctions().get(identifier);
@@ -578,7 +491,7 @@ public abstract class NMS_Mojang_Common implements NMS<CommandSourceStack> {
 	}
 
 	@Override
-	public Set<NamespacedKey> getFunctions() {
+	public final Set<NamespacedKey> getFunctions() {
 		Set<NamespacedKey> result = new HashSet<>();
 		for (Identifier identifier : this.<MinecraftServer>getMinecraftServer().getFunctions()
 			.getFunctionNames()) {
@@ -762,17 +675,14 @@ public abstract class NMS_Mojang_Common implements NMS<CommandSourceStack> {
 	}
 
 	@Override
-	public RegistryParser<PotionEffectType> getPotionEffect(CommandContext<CommandSourceStack> cmdCtx, String key) {
+	public final RegistryParser<PotionEffectType> getPotionEffect(CommandContext<CommandSourceStack> cmdCtx, String key) {
+		// NOTE: ResourceArgument#getMobEffect was removed in 26.4, since the vanilla effect command uses
+		//  ResourceOrTagArgument, which supports tags that point at multiple effects. However, getMobEffect
+		//  is really just a shortcut to the getResource call we're using here, which is valid on all versions.
 		return new RegistryParser<>(
-			() -> CraftPotionEffectType.minecraftToBukkit(ResourceArgument.getMobEffect(cmdCtx, key).value()),
-			() -> fromResourceLocation(ResourceArgument.getMobEffect(cmdCtx, key).key().identifier())
+			() -> CraftPotionEffectType.minecraftToBukkit(ResourceArgument.getResource(cmdCtx, key, Registries.MOB_EFFECT).value()),
+			() -> fromResourceLocation(ResourceArgument.getResource(cmdCtx, key, Registries.MOB_EFFECT).key().identifier())
 		);
-	}
-
-	@Override
-	public final <T extends Recipe> T getRecipe(CommandContext<CommandSourceStack> cmdCtx, String key, BiFunction<NamespacedKey, Recipe, T> result) throws CommandSyntaxException {
-		RecipeHolder<?> recipe = ResourceKeyArgument.getRecipe(cmdCtx, key);
-		return result.apply(fromResourceLocation(recipe.id().identifier()), recipe.toBukkitRecipe());
 	}
 
 	@Override
@@ -782,23 +692,30 @@ public abstract class NMS_Mojang_Common implements NMS<CommandSourceStack> {
 	}
 
 	@Override
-	public ScoreboardSlot getScoreboardSlot(CommandContext<CommandSourceStack> cmdCtx, String key) {
+	public final ScoreboardSlot getScoreboardSlot(CommandContext<CommandSourceStack> cmdCtx, String key) {
 		return ScoreboardSlot.ofMinecraft(ScoreboardSlotArgument.getDisplaySlot(cmdCtx, key).id());
 	}
 
 	@Override
-	public Collection<String> getScoreHolderMultiple(CommandContext<CommandSourceStack> cmdCtx, String key) throws CommandSyntaxException {
-		final Collection<ScoreHolder> scoreHolders = ScoreHolderArgument.getNames(cmdCtx, key);
-		Set<String> scoreHolderNames = new HashSet<>();
-		for (ScoreHolder scoreHolder : scoreHolders) {
-			scoreHolderNames.add(scoreHolder.getScoreboardName());
-		}
-		return scoreHolderNames;
+	public final RegistryParser<Sound> getSound(CommandContext<CommandSourceStack> cmdCtx, String key) {
+		final Identifier soundIdentifier = IdentifierArgument.getId(cmdCtx, key);
+		return new RegistryParser<>(
+			() -> {
+				final Optional<Holder.Reference<SoundEvent>> soundEvent = BuiltInRegistries.SOUND_EVENT.get(soundIdentifier);
+				if(soundEvent.isEmpty()) {
+					return null;
+				} else {
+					return CraftSound.minecraftToBukkit(soundEvent.get().value());
+				}
+			},
+			() -> NamespacedKey.fromString(soundIdentifier.getNamespace() + ":" + soundIdentifier.getPath())
+		);
 	}
 
 	@Override
-	public String getScoreHolderSingle(CommandContext<CommandSourceStack> cmdCtx, String key) throws CommandSyntaxException {
-		return ScoreHolderArgument.getName(cmdCtx, key).getScoreboardName();
+	public final Team getTeam(CommandContext<CommandSourceStack> cmdCtx, String key) throws CommandSyntaxException {
+		String teamName = TeamArgument.getTeam(cmdCtx, key).getName();
+		return Bukkit.getScoreboardManager().getMainScoreboard().getTeam(teamName);
 	}
 
 	@Override
@@ -812,7 +729,45 @@ public abstract class NMS_Mojang_Common implements NMS<CommandSourceStack> {
 	}
 
 	@Override
-	public BukkitCommandSender<? extends CommandSender> getSenderForCommand(CommandContext<CommandSourceStack> cmdCtx, boolean isNative) {
+	public final World getWorldForCSS(CommandSourceStack css) {
+		return (css.getLevel() == null) ? null : css.getLevel().getWorld();
+	}
+
+	@Override
+	public final SimpleCommandMap getSimpleCommandMap() {
+		return ((CraftServer) Bukkit.getServer()).getCommandMap();
+	}
+
+	@Override
+	public final Set<NamespacedKey> getTags() {
+		Set<NamespacedKey> result = new HashSet<>();
+		for (Identifier identifier : this.<MinecraftServer>getMinecraftServer().getFunctions().getTagNames()) {
+			result.add(fromResourceLocation(identifier));
+		}
+		return result;
+	}
+
+	@Override
+	public final HelpTopic generateHelpTopic(String commandName, String shortDescription, String fullDescription,
+											 String permission) {
+		return new CustomHelpTopic(commandName, shortDescription, fullDescription, permission);
+	}
+
+	@Override
+	public final Map<String, HelpTopic> getHelpMap() {
+		return helpMapTopics.get((SimpleHelpMap) Bukkit.getHelpMap());
+	}
+
+	@Override
+	public final Message generateMessageFromJson(String json) {
+		Pair<net.minecraft.network.chat.Component, JsonElement> result = ComponentSerialization.CODEC
+			.decode(JsonOps.INSTANCE, JsonParser.parseString(json))
+			.getOrThrow(s -> new RuntimeException("Failed to decode Component: " + json + "; " + s));
+		return result.getFirst();
+	}
+
+	@Override
+	public final BukkitCommandSender<? extends CommandSender> getSenderForCommand(CommandContext<CommandSourceStack> cmdCtx, boolean isNative) {
 		CommandSourceStack css = cmdCtx.getSource();
 
 		CommandSender sender = css.getBukkitSender();
@@ -839,7 +794,21 @@ public abstract class NMS_Mojang_Common implements NMS<CommandSourceStack> {
 	}
 
 	@Override
-	public NativeProxyCommandSender createNativeProxyCommandSender(CommandSender caller, CommandSender callee, Location location, World world) {
+	public final BukkitCommandSender<? extends CommandSender> getCommandSenderFromCommandSource(CommandSourceStack css) {
+		try {
+			return CommandAPIBukkit.get().wrapCommandSender(css.getBukkitSender());
+		} catch (UnsupportedOperationException e) {
+			return null;
+		}
+	}
+
+	@Override
+	public final CommandSourceStack getBrigadierSourceFromCommandSender(AbstractCommandSender<? extends CommandSender> sender) {
+		return VanillaCommandWrapper.getListener(sender.getSource());
+	}
+
+	@Override
+	public final NativeProxyCommandSender createNativeProxyCommandSender(CommandSender caller, CommandSender callee, Location location, World world) {
 		if (callee == null) callee = caller;
 
 		// Most parameters default to what is defined by the caller
@@ -868,100 +837,9 @@ public abstract class NMS_Mojang_Common implements NMS<CommandSourceStack> {
 		return new NativeProxyCommandSender_Mojang_Common(css, caller, callee);
 	}
 
-	@Override
-	public final SimpleCommandMap getSimpleCommandMap() {
-		return ((CraftServer) Bukkit.getServer()).getCommandMap();
-	}
-
-	@Override
-	public final RegistryParser<Sound> getSound(CommandContext<CommandSourceStack> cmdCtx, String key) {
-		final Identifier soundIdentifier = IdentifierArgument.getId(cmdCtx, key);
-		return new RegistryParser<>(
-			() -> {
-				final Optional<Holder.Reference<SoundEvent>> soundEvent = BuiltInRegistries.SOUND_EVENT.get(soundIdentifier);
-				if(soundEvent.isEmpty()) {
-					return null;
-				} else {
-					return CraftSound.minecraftToBukkit(soundEvent.get().value());
-				}
-			},
-			() -> NamespacedKey.fromString(soundIdentifier.getNamespace() + ":" + soundIdentifier.getPath())
-		);
-	}
-
-	@Differs(from = "1.21.5", by = "Suggestion providers are per command context, not globally defined")
-	@Override
-	public SuggestionProvider<CommandSourceStack> getSuggestionProvider(SuggestionProviders provider) {
-		return switch (provider) {
-			case FUNCTION -> (context, builder) -> {
-				ServerFunctionManager functionData = this.<MinecraftServer>getMinecraftServer().getFunctions();
-				SharedSuggestionProvider.suggestResource(functionData.getTagNames(), builder, "#");
-				return SharedSuggestionProvider.suggestResource(functionData.getFunctionNames(), builder);
-			};
-			case RECIPES -> (cmdCtx, builder) -> SharedSuggestionProvider.suggestResource(this.<MinecraftServer>getMinecraftServer().getRecipeManager()
-				.getRecipes().stream().map(holder -> holder.id().identifier()), builder);
-			case SOUNDS ->
-				(cmdCtx, builder) -> SharedSuggestionProvider.suggestResource(cmdCtx.getSource().getAvailableSounds(), builder);
-			case ADVANCEMENTS -> (cmdCtx, builder) -> SharedSuggestionProvider.suggestResource(this.<MinecraftServer>getMinecraftServer().getAdvancements()
-				.getAllAdvancements().stream().map(AdvancementHolder::id), builder);
-			case LOOT_TABLES ->
-				(cmdCtx, builder) -> {
-					// TODO: Test this actually works
-					final List<Identifier> LootTableKeys = this.<MinecraftServer>getMinecraftServer().reloadableRegistries().lookup().lookupOrThrow(Registries.LOOT_TABLE).listElementIds().map(ResourceKey::identifier).toList();
-					return SharedSuggestionProvider.suggestResource(LootTableKeys, builder);
-				};
-			case BIOMES -> _ArgumentSyntheticBiome()::listSuggestions;
-			case ENTITIES -> (cmdCtx, builder) -> SharedSuggestionProvider.suggestResource(
-				BuiltInRegistries.ENTITY_TYPE
-					.stream()
-					.filter(type -> type.isEnabled(cmdCtx.getSource().enabledFeatures()) && type.canSummon()),
-				builder, EntityType::getKey, EntityType::getDescription
-			);
-			case POTION_EFFECTS ->
-				(context, builder) -> SharedSuggestionProvider.suggestResource(BuiltInRegistries.MOB_EFFECT.keySet(), builder);
-		};
-	}
-
-	@Override
-	public final SimpleFunctionWrapper[] getTag(NamespacedKey key) {
-		Collection<CommandFunction<CommandSourceStack>> customFunctions = this.<MinecraftServer>getMinecraftServer().getFunctions().getTag(Identifier.fromNamespaceAndPath(key.getNamespace(), key.getKey()));
-		SimpleFunctionWrapper[] convertedCustomFunctions = new SimpleFunctionWrapper[customFunctions.size()];
-		int index = 0;
-		for (CommandFunction<CommandSourceStack> customFunction : customFunctions) {
-			convertedCustomFunctions[index++] = convertFunction(customFunction);
-		}
-		return convertedCustomFunctions;
-	}
-
-	@Override
-	public Set<NamespacedKey> getTags() {
-		Set<NamespacedKey> result = new HashSet<>();
-		for (Identifier identifier : this.<MinecraftServer>getMinecraftServer().getFunctions().getTagNames()) {
-			result.add(fromResourceLocation(identifier));
-		}
-		return result;
-	}
-
-	@Override
-	public final Team getTeam(CommandContext<CommandSourceStack> cmdCtx, String key) throws CommandSyntaxException {
-		String teamName = TeamArgument.getTeam(cmdCtx, key).getName();
-		return Bukkit.getScoreboardManager().getMainScoreboard().getTeam(teamName);
-	}
-
-	@Override
-	public World getWorldForCSS(CommandSourceStack css) {
-		return (css.getLevel() == null) ? null : css.getLevel().getWorld();
-	}
-
-	@Differs(from = "1.21.5", by = "#toJson is now implemented in this class")
-	@Override
-	public Message generateMessageFromJson(String json) {
-		return this.fromJson(json);
-	}
-
 	@SuppressWarnings("unchecked")
 	@Override
-	public <T> T getMinecraftServer() {
+	public final <T> T getMinecraftServer() {
 		if (Bukkit.getServer() instanceof CraftServer server) {
 			return (T) server.getServer();
 		} else {

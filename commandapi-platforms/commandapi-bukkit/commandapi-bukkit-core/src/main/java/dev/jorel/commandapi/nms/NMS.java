@@ -377,6 +377,8 @@ public interface NMS<CommandListenerWrapper> {
 	String getScoreHolderSingle(CommandContext<CommandListenerWrapper> cmdCtx, String key)
 		throws CommandSyntaxException;
 
+	RegistryParser<Sound> getSound(CommandContext<CommandListenerWrapper> cmdCtx, String key);
+
 	Team getTeam(CommandContext<CommandListenerWrapper> cmdCtx, String key) throws CommandSyntaxException;
 
 	int getTime(CommandContext<CommandListenerWrapper> cmdCtx, String key);
@@ -391,8 +393,6 @@ public interface NMS<CommandListenerWrapper> {
 	 * @return A SimpleCommandMap from the OBC server
 	 */
 	SimpleCommandMap getSimpleCommandMap();
-
-	RegistryParser<Sound> getSound(CommandContext<CommandListenerWrapper> cmdCtx, String key);
 
 	/**
 	 * Retrieve a specific NMS implemented SuggestionProvider
@@ -421,12 +421,12 @@ public interface NMS<CommandListenerWrapper> {
 	@Unimplemented(because = REQUIRES_CRAFTBUKKIT)
 	CommandListenerWrapper getBrigadierSourceFromCommandSender(AbstractCommandSender<? extends CommandSender> sender);
 
+	NativeProxyCommandSender createNativeProxyCommandSender(CommandSender caller, CommandSender callee, Location location, World world);
+
 	@Unimplemented(because = {REQUIRES_MINECRAFT_SERVER, VERSION_SPECIFIC_IMPLEMENTATION})
 	void createDispatcherFile(File file, CommandDispatcher<CommandListenerWrapper> brigadierDispatcher) throws IOException;
 
 	@Unimplemented(because = REQUIRES_MINECRAFT_SERVER) // What are the odds?
 	<T> T getMinecraftServer();
-
-	NativeProxyCommandSender createNativeProxyCommandSender(CommandSender caller, CommandSender callee, Location location, World world);
 
 }
