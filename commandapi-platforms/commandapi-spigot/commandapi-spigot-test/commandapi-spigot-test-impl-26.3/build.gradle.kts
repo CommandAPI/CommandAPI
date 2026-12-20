@@ -13,6 +13,7 @@ dependencies {
 	compileOnly(project(":commandapi-spigot-26-common"))
 	compileOnly(project(":commandapi-spigot-26.3"))
 	compileOnly(project(":commandapi-bukkit-26-common"))
+	compileOnly(project(":commandapi-bukkit-mojang-common"))
 	compileOnly(project(":commandapi-bukkit-26.3"))
 	compileOnly(project(":commandapi-bukkit-test-impl-26.3"))
 }

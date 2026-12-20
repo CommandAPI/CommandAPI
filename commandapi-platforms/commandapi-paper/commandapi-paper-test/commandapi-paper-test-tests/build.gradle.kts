@@ -34,6 +34,7 @@ dependencies {
 	testImplementation(project(":commandapi-paper-api"))
 	testImplementation(project(":commandapi-paper-26.3", "include"))
 	testImplementation(project(":commandapi-bukkit-26-common"))
+	testImplementation(project(":commandapi-bukkit-mojang-common"))
 	testImplementation(project(":commandapi-bukkit-26.3"))
 	testImplementation(project(":commandapi-paper-test-impl-26.3", "include"))
 

@@ -7,6 +7,7 @@ description = "Spigot support Spigot-mapped NMS dependency"
 dependencies {
 	api(project(":commandapi-bukkit-nms-common", "spigot"))
 	api(project(":commandapi-bukkit-26-common"))
+	api(project(":commandapi-bukkit-mojang-common"))
 	api(project(":commandapi-spigot-26-common"))
 
 	api(project(":commandapi-spigot-26.4"))
@@ -25,6 +26,7 @@ dependencies {
 	api(project(":commandapi-spigot-1.20.2", "remapped"))
 	api(project(":commandapi-spigot-1.20", "remapped"))
 
+	api(project(":commandapi-bukkit-26.4"))
 	api(project(":commandapi-bukkit-26.3"))
 	api(project(":commandapi-bukkit-26.2"))
 	api(project(":commandapi-bukkit-26.1"))

@@ -25,5 +25,6 @@ dependencies {
 
 	// Previously commandapi-bukkit-shade
 	compileOnly(project(":commandapi-bukkit-26-common"))
+	compileOnly(project(":commandapi-bukkit-mojang-common"))
 	compileOnly(project(":commandapi-bukkit-26.3"))
 }

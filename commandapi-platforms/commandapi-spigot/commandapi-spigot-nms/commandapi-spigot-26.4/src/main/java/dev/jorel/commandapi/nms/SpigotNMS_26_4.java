@@ -4,25 +4,14 @@ import com.google.common.collect.ImmutableList;
 import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.logging.LogUtils;
-import com.mojang.serialization.DynamicOps;
 import dev.jorel.commandapi.CommandAPI;
 import dev.jorel.commandapi.CommandAPIBukkit;
 import dev.jorel.commandapi.CommandAPIHandler;
 import dev.jorel.commandapi.InternalSpigotConfig;
 import dev.jorel.commandapi.preprocessor.Differs;
-import net.minecraft.commands.CommandBuildContext;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.commands.arguments.TeamColorArgument;
-import net.minecraft.commands.arguments.item.ItemInput;
-import net.minecraft.core.HolderLookup;
-import net.minecraft.core.component.DataComponentType;
-import net.minecraft.core.component.Removed;
-import net.minecraft.core.component.TypedDataComponent;
-import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.nbt.NbtOps;
-import net.minecraft.nbt.Tag;
-import net.minecraft.resources.Identifier;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.ServerFunctionLibrary;
 import net.minecraft.server.packs.PackResources;
@@ -37,7 +26,6 @@ import net.minecraft.world.level.DataPackConfig;
 import net.minecraft.world.level.WorldDataConfiguration;
 import org.bukkit.Bukkit;
 import org.bukkit.ChatColor;
-import org.bukkit.craftbukkit.CraftServer;
 import org.bukkit.inventory.Recipe;
 import org.bukkit.craftbukkit.block.data.CraftBlockData;
 import org.bukkit.craftbukkit.inventory.CraftItemStack;
@@ -51,53 +39,21 @@ import java.util.Iterator;
 import java.util.List;
 import java.util.Objects;
 import java.util.concurrent.CompletableFuture;
-import java.util.stream.Collectors;
-import java.util.stream.Stream;
 
 
 public class SpigotNMS_26_4 extends SpigotNMS_26_Common {
-	private static final CommandBuildContext COMMAND_BUILD_CONTEXT;
 	private static final Field serverFunctionLibraryParserProvider;
 
 	static {
-		if (Bukkit.getServer() instanceof CraftServer server) {
-			// Note: Differs from 26.3 (CommandBuildContext#simple(Provider, FeatureFlagSet) -> CommandBuildContext#simple(FeatureFlagSet))
-			COMMAND_BUILD_CONTEXT = CommandBuildContext.simple(server.getServer().getWorldData().enabledFeatures());
-		} else {
-			COMMAND_BUILD_CONTEXT = null;
-		}
-
 		// For some reason, MethodHandles fails for this field, but Field works okay
 		// Note: Differs from 26.3 (ServerFunctionLibrary.dispatcher -> ServerFunctionLibrary.parserProvider.arg$5.dispatcher)
 		serverFunctionLibraryParserProvider = CommandAPIHandler.getField(ServerFunctionLibrary.class, "parserProvider", "parserProvider");
 	}
 
-	private NMS_26_3 bukkitNMS;
+	private NMS_26_4 bukkitNMS;
 
 	public SpigotNMS_26_4(InternalSpigotConfig config) {
 		super(config);
-	}
-
-	private String serializeComponents(ItemInput itemInput, HolderLookup.Provider provider) {
-		DynamicOps<Tag> serializationContext = provider.createSerializationContext(NbtOps.INSTANCE);
-		return itemInput.components().entrySet().stream().flatMap((entry) -> {
-			DataComponentType<?> type = entry.getKey();
-			Identifier identifier = BuiltInRegistries.DATA_COMPONENT_TYPE.getKey(type);
-			if (identifier == null) {
-				return Stream.empty();
-			} else {
-				Object value = entry.getValue();
-				if (!Removed.isRemoved(value)) {
-					TypedDataComponent<?> typedDataComponent = TypedDataComponent.createUnchecked(type, value);
-					return typedDataComponent.encodeValue(serializationContext).result().stream().map((tag) -> {
-						String componentString = identifier.toString();
-						return componentString + "=" + tag;
-					});
-				} else {
-					return Stream.of("!" + identifier);
-				}
-			}
-		}).collect(Collectors.joining(String.valueOf(',')));
 	}
 
 	@Differs(from = "26.1", by = "ColorArgument -> TeamColorArgument")
@@ -108,9 +64,9 @@ public class SpigotNMS_26_4 extends SpigotNMS_26_Common {
 	}
 
 	@Override
-	public NMS_26_Common bukkitNMS() {
+	public NMS_26_4 bukkitNMS() {
 		if (bukkitNMS == null) {
-			this.bukkitNMS = new NMS_26_3(() -> COMMAND_BUILD_CONTEXT, this::serializeComponents, CraftItemStack::asBukkitCopy, CraftBlockData::fromData);
+			this.bukkitNMS = new NMS_26_4(CraftItemStack::asBukkitCopy, CraftBlockData::fromData);
 		}
 		return bukkitNMS;
 	}

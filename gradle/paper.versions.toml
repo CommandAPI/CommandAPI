@@ -7,6 +7,7 @@ paper-api-v1218 = "1.21.8-R0.1-SNAPSHOT"
 paper-api-v261 = "26.1.2.build.+"
 paper-api-v262 = "26.2.build.+"
 paper-api-v263 = "26.3.build.+"
+paper-api-v264 = "26.4.1.build.+"
 velocity-version = "3.3.0-SNAPSHOT"
 
 [libraries]
@@ -20,3 +21,4 @@ version-v1218 = { module = "io.papermc.paper:paper-api", version.ref = "paper-ap
 version-v2611 = { module = "io.papermc.paper:paper-api", version.ref = "paper-api-v261" }
 version-v262 = { module = "io.papermc.paper:paper-api", version.ref = "paper-api-v262" }
 version-v263 = { module = "io.papermc.paper:paper-api", version.ref = "paper-api-v263" }
+version-v264 = { module = "io.papermc.paper:paper-api", version.ref = "paper-api-v264" }

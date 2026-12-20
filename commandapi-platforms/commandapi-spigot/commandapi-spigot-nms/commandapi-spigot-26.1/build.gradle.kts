@@ -9,6 +9,7 @@ dependencies {
 
 	compileOnly(project(":commandapi-bukkit-26.1"))
 	compileOnly(project(":commandapi-bukkit-26-common"))
+	compileOnly(project(":commandapi-bukkit-mojang-common"))
 	compileOnly(project(":commandapi-spigot-26-common"))
 	api(project(":commandapi-spigot-core"))
 }

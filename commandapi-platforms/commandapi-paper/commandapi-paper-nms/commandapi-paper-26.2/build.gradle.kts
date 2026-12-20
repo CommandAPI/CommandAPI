@@ -10,6 +10,7 @@ dependencies {
 
 	compileOnly(project(":commandapi-bukkit-26.2"))
 	compileOnly(project(":commandapi-bukkit-26-common"))
+	compileOnly(project(":commandapi-bukkit-mojang-common"))
 	compileOnly(project(":commandapi-paper-core"))
 }
 

@@ -73,7 +73,7 @@ public class SpigotNMS_26_2 extends SpigotNMS_26_Common {
 	}
 
 	@Override
-	public NMS_26_Common bukkitNMS() {
+	public NMS_26_2 bukkitNMS() {
 		if (bukkitNMS == null) {
 			this.bukkitNMS = new NMS_26_2(() -> COMMAND_BUILD_CONTEXT, CraftItemStack::asBukkitCopy, CraftBlockData::fromData);
 		}

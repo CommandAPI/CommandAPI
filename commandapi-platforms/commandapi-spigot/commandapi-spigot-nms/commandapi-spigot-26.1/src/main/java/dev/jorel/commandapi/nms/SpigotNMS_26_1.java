@@ -38,6 +38,7 @@ import java.util.Iterator;
 import java.util.List;
 import java.util.concurrent.CompletableFuture;
 
+
 public class SpigotNMS_26_1 extends SpigotNMS_26_Common {
 	private static final CommandBuildContext COMMAND_BUILD_CONTEXT;
 	private static final Field serverFunctionLibraryDispatcher;
@@ -69,7 +70,7 @@ public class SpigotNMS_26_1 extends SpigotNMS_26_Common {
 	}
 
 	@Override
-	public NMS_26_Common bukkitNMS() {
+	public NMS_26_1 bukkitNMS() {
 		if (bukkitNMS == null) {
 			this.bukkitNMS = new NMS_26_1(() -> COMMAND_BUILD_CONTEXT, CraftItemStack::asBukkitCopy, CraftBlockData::fromData);
 		}

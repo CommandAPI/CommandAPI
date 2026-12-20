@@ -6,7 +6,6 @@ import com.mojang.brigadier.builder.RequiredArgumentBuilder;
 import com.mojang.brigadier.tree.ArgumentCommandNode;
 import com.mojang.brigadier.tree.CommandNode;
 import com.mojang.brigadier.tree.RootCommandNode;
-import com.mojang.serialization.DynamicOps;
 import dev.jorel.commandapi.CommandRegistrationStrategy;
 import dev.jorel.commandapi.MockPaperCommandRegistration;
 import dev.jorel.commandapi.commandsenders.AbstractCommandSender;
@@ -20,18 +19,9 @@ import io.papermc.paper.plugin.lifecycle.event.registrar.ReloadableRegistrarEven
 import net.minecraft.commands.CommandSigningContext;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
-import net.minecraft.commands.arguments.item.ItemInput;
-import net.minecraft.core.HolderLookup;
 import net.minecraft.core.RegistryAccess;
-import net.minecraft.core.component.DataComponentType;
-import net.minecraft.core.component.Removed;
-import net.minecraft.core.component.TypedDataComponent;
-import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.nbt.NbtOps;
-import net.minecraft.nbt.Tag;
 import net.minecraft.network.chat.ChatDecorator;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.Identifier;
 import net.minecraft.resources.RegistryDataLoader;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
@@ -49,8 +39,6 @@ import java.io.IOException;
 import java.util.IdentityHashMap;
 import java.util.Map;
 import java.util.concurrent.CompletableFuture;
-import java.util.stream.Collectors;
-import java.util.stream.Stream;
 
 /**
  * The Paper version of {@link MockNMS}. Like {@link PaperNMS_26_3} wraps the Bukkit {@link NMS_26_3}
@@ -66,7 +54,7 @@ public class PaperMockNMS extends MockNMS implements PaperNMS<CommandSourceStack
 
 	public PaperMockNMS() {
 		// Same as PaperNMS_26_3#bukkitNMS, except PaperNMS_26_3 gets its CommandBuildContext from the CraftServer
-		super(setupRegistries(new NMS_26_3(MockRegistries::commandBuildContext, PaperMockNMS::serializeComponents, CraftItemStack::asBukkitCopy, CraftBlockData::createData)));
+		super(setupRegistries(new NMS_26_3(MockRegistries::commandBuildContext, CraftItemStack::asBukkitCopy, CraftBlockData::createData)));
 
 		// Paper's argument types API gets its CommandBuildContext from PaperCommands, which is normally set up by the server
 		PaperCommands.INSTANCE.setDispatcher(this.<MinecraftServer>getMinecraftServer().getCommands(), MockRegistries.commandBuildContext());
@@ -92,29 +80,6 @@ public class PaperMockNMS extends MockNMS implements PaperNMS<CommandSourceStack
 		if (CraftRegistry.getMinecraftRegistry() == null) {
 			CraftRegistry.setMinecraftRegistry(registryAccess);
 		}
-	}
-
-	// Same as PaperNMS_26_3#serializeComponents, which is private
-	private static String serializeComponents(ItemInput itemInput, HolderLookup.Provider provider) {
-		DynamicOps<Tag> serializationContext = provider.createSerializationContext(NbtOps.INSTANCE);
-		return itemInput.components().map.entrySet().stream().flatMap((entry) -> {
-			DataComponentType<?> type = entry.getKey();
-			Identifier identifier = BuiltInRegistries.DATA_COMPONENT_TYPE.getKey(type);
-			if (identifier == null) {
-				return Stream.empty();
-			} else {
-				Object value = entry.getValue();
-				if (!Removed.isRemoved(value)) {
-					TypedDataComponent<?> typedDataComponent = TypedDataComponent.createUnchecked(type, value);
-					return typedDataComponent.encodeValue(serializationContext).result().stream().map((tag) -> {
-						String componentString = identifier.toString();
-						return componentString + "=" + tag;
-					});
-				} else {
-					return Stream.of("!" + identifier);
-				}
-			}
-		}).collect(Collectors.joining(String.valueOf(',')));
 	}
 
 	@SuppressWarnings({ "removal", "rawtypes", "unchecked" })

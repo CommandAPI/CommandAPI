@@ -15,6 +15,7 @@ dependencies {
 	compileOnly(project(":commandapi-paper-core"))
 	compileOnly(project(":commandapi-paper-26.3", "include"))
 	compileOnly(project(":commandapi-bukkit-26-common"))
+	compileOnly(project(":commandapi-bukkit-mojang-common"))
 	compileOnly(project(":commandapi-bukkit-26.3"))
 }
 

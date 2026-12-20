@@ -14,6 +14,7 @@ import dev.jorel.commandapi.nms.PaperNMS_1_21_R7;
 import dev.jorel.commandapi.nms.PaperNMS_26_1;
 import dev.jorel.commandapi.nms.PaperNMS_26_2;
 import dev.jorel.commandapi.nms.PaperNMS_26_3;
+import dev.jorel.commandapi.nms.PaperNMS_26_4;
 import io.papermc.paper.ServerBuildInfo;
 
 public abstract class CommandAPIVersionHandler {
@@ -40,6 +41,7 @@ public abstract class CommandAPIVersionHandler {
 				case "26.1" ->  new PaperNMS_26_1();
 				case "26.2" ->  new PaperNMS_26_2();
 				case "26.3" ->  new PaperNMS_26_3();
+				case "26.4" ->  new PaperNMS_26_4();
 				default -> null;
 			};
 			if (versionAdapter != null) {
@@ -49,7 +51,7 @@ public abstract class CommandAPIVersionHandler {
 				);
 			}
 			if (internalPaperConfig.fallbackToLatestNMS()) {
-				PaperNMS<?> paperNMS = new PaperNMS_26_3();
+				PaperNMS<?> paperNMS = new PaperNMS_26_4();
 				return new LoadContext(
 					new CommandAPIPaper<>(internalPaperConfig, new APITypeProvider(paperNMS)),
 					() -> {
