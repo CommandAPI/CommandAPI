@@ -93,13 +93,12 @@ jobs:
         run: ./gradlew :commandapi-bukkit-nms-common:clean :commandapi-bukkit-nms-common:build -PnmsCommonVersion=1.21.11
 
       - name: Copy BytecodeAnalyser to nms-common build folder
-        run: mv BytecodeAnalyser/build/libs/BytecodeAnalyser*.jar commandapi-platforms/commandapi-bukkit/commandapi-bukkit-nms/commandapi-bukkit-nms-common/build
+        run: mv BytecodeAnalyser/build/libs/BytecodeAnalyser*.jar .
 
       - name: Run BytecodeAnalyser
         run: |
-            cd commandapi-platforms/commandapi-bukkit/commandapi-bukkit-nms/commandapi-bukkit-nms-common/build
             chmod +x BytecodeAnalyser*.jar
-            java -jar BytecodeAnalyser*.jar
+            java -jar BytecodeAnalyser*.jar commandapi-bukkit-nms-common,spigot
 
       ### Bukkit tests ###
       # The shared Bukkit tests run on Paper 26.3. The Spigot tests are only compiled, because Spigot's 26.x server
