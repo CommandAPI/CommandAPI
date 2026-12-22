@@ -6,6 +6,9 @@ import org.gradle.api.logging.Logger
 import java.io.File
 import java.net.HttpURLConnection
 import java.net.URI
+import java.net.http.HttpClient
+import java.net.http.HttpRequest
+import java.net.http.HttpResponse
 
 class ApiHelper {
 
@@ -61,6 +64,26 @@ class ApiHelper {
 			logger.lifecycle("Response body: $responseBody")
 
 			throw IllegalStateException("Something went wrong while trying to create release $version")
+		}
+
+		@JvmStatic
+		fun patch(url: String, apiKey: String, body: JsonObject, logger: Logger) {
+			// Doesn't use HttpUrlConnection like the other methods since apparently it doesn't support PATCH
+			val request = HttpRequest.newBuilder(URI.create(url))
+				.header("Accept", "application/vnd.github+json")
+				.header("Authorization", "Bearer $apiKey")
+				.method("PATCH", HttpRequest.BodyPublishers.ofString(Gson().toJson(body)))
+				.build()
+
+			val response = HttpClient.newHttpClient().send(request, HttpResponse.BodyHandlers.ofString())
+			if (response.statusCode() == 200) {
+				return
+			}
+
+			logger.lifecycle("Response code: ${response.statusCode()}")
+			logger.lifecycle("Response body: ${response.body()}")
+
+			throw IllegalStateException("Something went wrong while trying to patch $url")
 		}
 
 		@JvmStatic

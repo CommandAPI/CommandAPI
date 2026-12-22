@@ -1,5 +1,6 @@
 package publishgithub.api
 
+import com.google.gson.JsonObject
 import com.google.gson.JsonParser
 import org.gradle.api.logging.Logger
 import java.io.File
@@ -16,7 +17,8 @@ class Release(
 		if (version == null) {
 			create(files)
 		} else {
-			update(files)
+			//updateRelease() // TODO: Don't know if we want to have this active for now, I don't want to accidentally run this for now, however
+			updateFiles(files)
 		}
 	}
 
@@ -46,7 +48,7 @@ class Release(
 		}
 	}
 
-	private fun update(files: Set<File>) {
+	private fun updateFiles(files: Set<File>) {
 		val releaseId = version!!.third
 
 		val url = "https://api.github.com/repos/CommandAPI/CommandAPI/releases/$releaseId/assets"
@@ -67,6 +69,25 @@ class Release(
 			val fileUrl = "https://uploads.github.com/repos/CommandAPI/CommandAPI/releases/$releaseId/assets?name=${file.name}"
 			ApiHelper.uploadFile(fileUrl, apiKey, file, logger)
 		}
+	}
+
+	private fun updateRelease() {
+		if (!prerelease) {
+			logger.lifecycle("Not patching non-prerelease version!")
+			return
+		}
+		val (tag, _, releaseId) = version!!
+		val repoUrl = "https://api.github.com/repos/CommandAPI/CommandAPI"
+
+		// target_commitish is ignored for existing tags, so the tag has to be moved explicitly
+		val branch = JsonParser.parseString(ApiHelper.get("$repoUrl/git/ref/heads/dev/dev")).asJsonObject
+		val tagUpdate = JsonObject()
+		tagUpdate.addProperty("sha", branch.getAsJsonObject("object").get("sha").asString)
+		ApiHelper.patch("$repoUrl/git/refs/tags/$tag", apiKey, tagUpdate, logger)
+
+		val releaseUpdate = JsonObject()
+		releaseUpdate.addProperty("body", changelog)
+		ApiHelper.patch("$repoUrl/releases/$releaseId", apiKey, releaseUpdate, logger)
 	}
 
 }
