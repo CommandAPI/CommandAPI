@@ -101,6 +101,8 @@ public class CommandAPIVelocity implements CommandAPIPlatform<Argument<?>, Comma
 	@Override
 	public void unregister(String commandName, boolean unregisterNamespaces) {
 		commandManager.unregister(commandName);
+		// Velocity's command names are case-insensitive
+		CommandAPIHandler.getInstance().registeredCommands.removeIf(command -> command.commandName().equalsIgnoreCase(commandName));
 	}
 
 	@Override
