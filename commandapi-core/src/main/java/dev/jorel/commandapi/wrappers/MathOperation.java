@@ -118,10 +118,20 @@ public enum MathOperation {
 	 * 
 	 * @param val1 the base int to operate on
 	 * @param val2 the new value to operate with
-	 * @return a int that is the result of applying this math operation
+	 * @return the resulting score
+	 * @throws ArithmeticException if the divisor is zero for division or modulo
 	 */
 	public int apply(int val1, int val2) {
-		return (int) apply((float) val1, (float) val2);
+		return switch (this) {
+			case ADD -> val1 + val2;
+			case ASSIGN, SWAP -> val2;
+			case DIVIDE -> Math.floorDiv(val1, val2);
+			case MAX -> Math.max(val1, val2);
+			case MIN -> Math.min(val1, val2);
+			case MOD -> Math.floorMod(val1, val2);
+			case MULTIPLY -> val1 * val2;
+			case SUBTRACT -> val1 - val2;
+		};
 	}
 
 	/**
