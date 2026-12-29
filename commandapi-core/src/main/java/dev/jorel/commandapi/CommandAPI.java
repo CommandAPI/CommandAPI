@@ -7,7 +7,6 @@ import dev.jorel.commandapi.commandsenders.AbstractPlayer;
 import dev.jorel.commandapi.exceptions.WrapperCommandSyntaxException;
 
 import java.util.ArrayList;
-import java.util.Collections;
 import java.util.List;
 
 /**
@@ -320,10 +319,11 @@ public class CommandAPI {
 	}
 
 	/**
-	 * @return A list of all {@link RegisteredCommand}{@code s} that have been
-	 * registered by the CommandAPI so far. The returned list is immutable.
+	 * @return A list of all {@link RegisteredCommand}{@code s} that are currently
+	 * registered by the CommandAPI. Commands that have been unregistered are not
+	 * included. The returned list is an immutable copy.
 	 */
 	public static List<RegisteredCommand> getRegisteredCommands() {
-		return Collections.unmodifiableList(CommandAPIHandler.getInstance().registeredCommands);
+		return List.copyOf(CommandAPIHandler.getInstance().registeredCommands);
 	}
 }

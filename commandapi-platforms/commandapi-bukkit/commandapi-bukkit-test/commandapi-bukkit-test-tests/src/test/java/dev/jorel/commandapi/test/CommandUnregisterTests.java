@@ -4,6 +4,8 @@ import org.mockbukkit.mockbukkit.entity.PlayerMock;
 import dev.jorel.commandapi.CommandAPI;
 import dev.jorel.commandapi.CommandAPIBukkit;
 import dev.jorel.commandapi.CommandAPICommand;
+import dev.jorel.commandapi.RegisteredCommand;
+import dev.jorel.commandapi.arguments.GreedyStringArgument;
 import dev.jorel.commandapi.arguments.StringArgument;
 import org.bukkit.command.Command;
 import org.bukkit.command.CommandMap;
@@ -13,6 +15,7 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
+import java.util.ArrayList;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -159,6 +162,14 @@ class CommandUnregisterTests extends TestBase {
 	@AfterEach
 	public void tearDown() {
 		super.tearDown();
+	}
+
+	private void assertRegisteredCommands(String... names) {
+		List<String> registeredNames = new ArrayList<>();
+		for (RegisteredCommand command : CommandAPI.getRegisteredCommands()) {
+			registeredNames.add(command.commandName());
+		}
+		assertEquals(List.of(names), registeredNames);
 	}
 
 	/*********
@@ -350,5 +361,68 @@ class CommandUnregisterTests extends TestBase {
 		));
 
 		testUnregisterBukkitBoth();
+	}
+
+	@Test
+	void testRegisterDifferentArgumentAfterUnregister() {
+		new CommandAPICommand("command")
+			.withArguments(new StringArgument("argument"))
+			.executesPlayer(P_EXEC)
+			.register();
+
+		CommandAPI.unregister("command");
+
+		// This only conflicts with the command that was unregistered
+		Mut<String> results = Mut.of();
+		new CommandAPICommand("command")
+			.withArguments(new GreedyStringArgument("argument"))
+			.executesPlayer((player, args) -> {
+				results.set(args.getUnchecked(0));
+			})
+			.register();
+
+		assertStoresResult(player, "command multiple words", results, "multiple words");
+		assertNoMoreResults(results);
+	}
+
+	@Test
+	void testUnregisterUpdatesRegisteredCommands() {
+		// Two branches of the same command
+		new CommandAPICommand("command").executesPlayer(P_EXEC).register();
+		new CommandAPICommand("command")
+			.withArguments(new StringArgument("argument"))
+			.withAliases("alias")
+			.executesPlayer(P_EXEC)
+			.register();
+		new CommandAPICommand("namespace:command").executesPlayer(P_EXEC).register();
+
+		assertRegisteredCommands("test", "command", "command", "namespace:command");
+
+		// The command itself still exists if only its namespaced version, its alias or a Bukkit command is unregistered
+		CommandAPI.unregister("minecraft:test");
+		CommandAPI.unregister("alias");
+		CommandAPIBukkit.unregister("test", true, true);
+		assertRegisteredCommands("test", "command", "command", "namespace:command");
+
+		CommandAPI.unregister("command");
+		assertRegisteredCommands("test", "namespace:command");
+
+		CommandAPI.unregister("command", true);
+		assertRegisteredCommands("test");
+
+		CommandAPIBukkit.unregister("test", false, false);
+		assertRegisteredCommands();
+	}
+
+	@Test
+	void testUnregisterAllRegisteredCommands() {
+		new CommandAPICommand("command").executesPlayer(P_EXEC).register();
+
+		for (RegisteredCommand command : CommandAPI.getRegisteredCommands()) {
+			CommandAPI.unregister(command.commandName(), true);
+		}
+
+		assertRegisteredCommands();
+		assertEquals(BRIG_TREE.EMPTY, getDispatcherString());
 	}
 }

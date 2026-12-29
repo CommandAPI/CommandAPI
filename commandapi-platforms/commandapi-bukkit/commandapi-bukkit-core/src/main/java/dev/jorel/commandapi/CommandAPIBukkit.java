@@ -365,6 +365,12 @@ public abstract class CommandAPIBukkit<Source> implements BukkitPlatform<Source>
 
 		commandRegistrationStrategy.unregister(commandName, unregisterNamespaces, unregisterBukkit);
 
+		if (!unregisterBukkit) {
+			// CommandAPI commands count as Vanilla commands, so stop keeping track of the ones we just unregistered
+			CommandAPIHandler.getInstance().registeredCommands.removeIf(command -> command.commandName().equals(commandName)
+				|| (unregisterNamespaces && CommandRegistrationStrategy.isThisTheCommandButNamespaced(commandName, command.commandName())));
+		}
+
 		if (!CommandAPI.canRegister()) {
 			// Help topics (from Bukkit and CommandAPI) are only setup after plugins enable, so we only need to worry
 			//  about removing them once the server is loaded.

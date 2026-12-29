@@ -12,6 +12,7 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
+import dev.jorel.commandapi.CommandAPI;
 import dev.jorel.commandapi.CommandAPICommand;
 import dev.jorel.commandapi.CommandAPIVersionHandler;
 import dev.jorel.commandapi.CommandTree;
@@ -488,6 +489,56 @@ class CommandHelpTests extends TestBase {
 			&6Description: &ffull description
 			&6Usage: &fusage line
 			&6Aliases: &ftest""", 
+			player
+		);
+	}
+
+	@Test
+	void testUnregisterBeforeServerEnabled() {
+		new CommandAPICommand("test")
+			.withHelp("short description", "full description")
+			.executesPlayer(P_EXEC)
+			.register();
+
+		CommandAPI.unregister("test");
+
+		// Enable server to register help topics
+		enableServer();
+
+		// The command doesn't exist anymore, so it shouldn't have a help topic
+		assertNull(server.getHelpMap().getHelpTopic("/test"));
+	}
+
+	@Test
+	void testRegisterAgainAfterUnregister() {
+		// Enable server early
+		enableServer();
+
+		new CommandAPICommand("test")
+			.withHelp("short description", "full description")
+			.withArguments(new StringArgument("old"))
+			.executesPlayer(P_EXEC)
+			.register();
+
+		CommandAPI.unregister("test");
+		assertNull(server.getHelpMap().getHelpTopic("/test"));
+
+		new CommandAPICommand("test")
+			.withHelp("short description", "full description")
+			.withArguments(new StringArgument("new"))
+			.executesPlayer(P_EXEC)
+			.register();
+
+		Player player = server.addPlayer("APlayer");
+
+		// Usage only includes the command that is still registered
+		assertHelpTopicCreated(
+			"/test",
+			"short description",
+			"""
+			short description
+			&6Description: &ffull description
+			&6Usage: &f/test <new>""",
 			player
 		);
 	}
