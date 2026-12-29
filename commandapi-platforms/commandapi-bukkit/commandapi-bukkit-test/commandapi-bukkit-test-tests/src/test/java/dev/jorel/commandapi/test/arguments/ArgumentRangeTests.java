@@ -129,9 +129,18 @@ class ArgumentRangeTests extends TestBase {
 		server.dispatchCommand(player, "test 10.0");
 		assertEquals(testTenToTen, results.get());
 
-		DoubleRange decimalBounds = new DoubleRange(0.0001, 10000000.0);
-		server.dispatchCommand(player, "test " + decimalBounds);
-		assertEquals(decimalBounds, results.get());
+		for (DoubleRange range : List.of(
+			new DoubleRange(0.0001, 10000000.0),
+			DoubleRange.doubleRangeLessThanOrEq(-0.00002),
+			DoubleRange.doubleRangeGreaterThanOrEq(1.0E8),
+			new DoubleRange(-10.0, 10.0),
+			new DoubleRange(-0.0, 0.0),
+			new DoubleRange(Double.MIN_VALUE, 0.0000123456789),
+			new DoubleRange(-Double.MAX_VALUE, Double.MAX_VALUE)
+		)) {
+			server.dispatchCommand(player, "test " + range);
+			assertEquals(range, results.get());
+		}
 
 		// /test -Double.MAX_VALUE..Double.MAX_VALUE
 		DoubleRange testMinIntToMaxInt = new DoubleRange(-Double.MAX_VALUE, Double.MAX_VALUE);

@@ -100,7 +100,7 @@ public class DoubleRange {
 	}
 
 	private static String formatBound(double bound) {
-		// Minecraft's range reader stops at the exponent marker.
+		// Minecraft stops at the exponent marker. Keep plain values as-is so -0.0 retains its sign.
 		String value = Double.toString(bound);
 		return value.indexOf('E') < 0 ? value : new BigDecimal(value).toPlainString();
 	}
