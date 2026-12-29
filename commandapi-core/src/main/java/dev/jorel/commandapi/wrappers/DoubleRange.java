@@ -20,6 +20,7 @@
  *******************************************************************************/
 package dev.jorel.commandapi.wrappers;
 
+import java.math.BigDecimal;
 import java.util.Objects;
 
 /**
@@ -90,12 +91,18 @@ public class DoubleRange {
 	@Override
 	public String toString() {
 		if(this.high == Double.MAX_VALUE) {
-			return this.low + "..";
+			return formatBound(this.low) + "..";
 		} else if(this.low == -Double.MAX_VALUE) {
-			return ".." + this.high;
+			return ".." + formatBound(this.high);
 		} else {
-			return this.low + ".." + this.high;
+			return formatBound(this.low) + ".." + formatBound(this.high);
 		}
+	}
+
+	private static String formatBound(double bound) {
+		// Minecraft's range reader stops at the exponent marker.
+		String value = Double.toString(bound);
+		return value.indexOf('E') < 0 ? value : new BigDecimal(value).toPlainString();
 	}
 
 	@Override

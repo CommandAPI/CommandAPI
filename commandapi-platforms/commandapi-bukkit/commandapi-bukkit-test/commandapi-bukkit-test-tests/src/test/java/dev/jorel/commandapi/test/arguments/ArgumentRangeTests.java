@@ -129,6 +129,10 @@ class ArgumentRangeTests extends TestBase {
 		server.dispatchCommand(player, "test 10.0");
 		assertEquals(testTenToTen, results.get());
 
+		DoubleRange decimalBounds = new DoubleRange(0.0001, 10000000.0);
+		server.dispatchCommand(player, "test " + decimalBounds);
+		assertEquals(decimalBounds, results.get());
+
 		// /test -Double.MAX_VALUE..Double.MAX_VALUE
 		DoubleRange testMinIntToMaxInt = new DoubleRange(-Double.MAX_VALUE, Double.MAX_VALUE);
 		String floatMinToMax = "test " + floatMinValue + ".." + floatMaxValue;
