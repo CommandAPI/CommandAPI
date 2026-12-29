@@ -60,45 +60,78 @@ jobs:
       ### Check NMS_Common compiles against all compatible Minecraft versions
 
       - name: Compile NMS_Common for 1.20 and 1.20.1
-        run: ./gradlew :commandapi-bukkit-nms-common:clean :commandapi-bukkit-nms-common:build -PnmsCommonVersion=1.20.1
+        run: ./gradlew :commandapi-bukkit-nms-common:clean :commandapi-bukkit-nms-common:build -PbukkitNMSCommon=1.20.1
 
       - name: Compile NMS_Common for 1.20.2
-        run: ./gradlew :commandapi-bukkit-nms-common:clean :commandapi-bukkit-nms-common:build -PnmsCommonVersion=1.20.2
+        run: ./gradlew :commandapi-bukkit-nms-common:clean :commandapi-bukkit-nms-common:build -PbukkitNMSCommon=1.20.2
 
       - name: Compile NMS_Common for 1.20.3 and 1.20.4
-        run: ./gradlew :commandapi-bukkit-nms-common:clean :commandapi-bukkit-nms-common:build -PnmsCommonVersion=1.20.4
+        run: ./gradlew :commandapi-bukkit-nms-common:clean :commandapi-bukkit-nms-common:build -PbukkitNMSCommon=1.20.4
 
       - name: Compile NMS_Common for 1.20.5 and 1.20.6
-        run: ./gradlew :commandapi-bukkit-nms-common:clean :commandapi-bukkit-nms-common:build -PnmsCommonVersion=1.20.6
+        run: ./gradlew :commandapi-bukkit-nms-common:clean :commandapi-bukkit-nms-common:build -PbukkitNMSCommon=1.20.6
 
       - name: Compile NMS_Common for 1.21 and 1.21.1
-        run: ./gradlew :commandapi-bukkit-nms-common:clean :commandapi-bukkit-nms-common:build -PnmsCommonVersion=1.21.1
+        run: ./gradlew :commandapi-bukkit-nms-common:clean :commandapi-bukkit-nms-common:build -PbukkitNMSCommon=1.21.1
 
       - name: Compile NMS_Common for 1.21.2 and 1.21.3
-        run: ./gradlew :commandapi-bukkit-nms-common:clean :commandapi-bukkit-nms-common:build -PnmsCommonVersion=1.21.3
+        run: ./gradlew :commandapi-bukkit-nms-common:clean :commandapi-bukkit-nms-common:build -PbukkitNMSCommon=1.21.3
 
       - name: Compile NMS_Common for 1.21.4
-        run: ./gradlew :commandapi-bukkit-nms-common:clean :commandapi-bukkit-nms-common:build -PnmsCommonVersion=1.21.4
+        run: ./gradlew :commandapi-bukkit-nms-common:clean :commandapi-bukkit-nms-common:build -PbukkitNMSCommon=1.21.4
 
       - name: Compile NMS_Common for 1.21.5
-        run: ./gradlew :commandapi-bukkit-nms-common:clean :commandapi-bukkit-nms-common:build -PnmsCommonVersion=1.21.5
+        run: ./gradlew :commandapi-bukkit-nms-common:clean :commandapi-bukkit-nms-common:build -PbukkitNMSCommon=1.21.5
 
       - name: Compile NMS_Common for 1.21.6 and 1.21.7 and 1.21.8
-        run: ./gradlew :commandapi-bukkit-nms-common:clean :commandapi-bukkit-nms-common:build -PnmsCommonVersion=1.21.6
+        run: ./gradlew :commandapi-bukkit-nms-common:clean :commandapi-bukkit-nms-common:build -PbukkitNMSCommon=1.21.6
 
       - name: Compile NMS_Common for 1.21.9 and 1.21.10
-        run: ./gradlew :commandapi-bukkit-nms-common:clean :commandapi-bukkit-nms-common:build -PnmsCommonVersion=1.21.9
+        run: ./gradlew :commandapi-bukkit-nms-common:clean :commandapi-bukkit-nms-common:build -PbukkitNMSCommon=1.21.9
 
       - name: Compile NMS_Common for 1.21.11
-        run: ./gradlew :commandapi-bukkit-nms-common:clean :commandapi-bukkit-nms-common:build -PnmsCommonVersion=1.21.11
+        run: ./gradlew :commandapi-bukkit-nms-common:clean :commandapi-bukkit-nms-common:build -PbukkitNMSCommon=1.21.11
 
-      - name: Copy BytecodeAnalyser to nms-common build folder
+      - name: Compile NMS_Mojang_Common for 26.1
+        run: ./gradlew :commandapi-bukkit-mojang-common:clean :commandapi-bukkit-mojang-common:build -PbukkitMojangCommon=26.1
+
+      - name: Compile NMS_Mojang_Common for 26.2
+        run: ./gradlew :commandapi-bukkit-mojang-common:clean :commandapi-bukkit-mojang-common:build -PbukkitMojangCommon=26.2
+
+      - name: Compile NMS_Mojang_Common for 26.3
+        run: ./gradlew :commandapi-bukkit-mojang-common:clean :commandapi-bukkit-mojang-common:build -PbukkitMojangCommon=26.3
+
+      - name: Compile NMS_Mojang_Common for 26.4
+        run: ./gradlew :commandapi-bukkit-mojang-common:clean :commandapi-bukkit-mojang-common:build -PbukkitMojangCommon=26.4
+
+      - name: Compile NMS_26_Common for 26.1
+        run: ./gradlew :commandapi-bukkit-26-common:clean :commandapi-bukkit-26-common:build -Pbukkit26Common=26.1
+
+      - name: Compile NMS_26_Common for 26.2
+        run: ./gradlew :commandapi-bukkit-26-common:clean :commandapi-bukkit-26-common:build -Pbukkit26Common=26.2
+
+      - name: Compile NMS_26_Common for 26.3
+        run: ./gradlew :commandapi-bukkit-26-common:clean :commandapi-bukkit-26-common:build -Pbukkit26Common=26.3
+
+      - name: Compile SpigotNMS_26_Common for 26.1
+        run: ./gradlew :commandapi-spigot-26-common:clean :commandapi-spigot-26-common:build -Pspigot26Common=26.1
+
+      - name: Compile SpigotNMS_26_Common for 26.2
+        run: ./gradlew :commandapi-spigot-26-common:clean :commandapi-spigot-26-common:build -Pspigot26Common=26.2
+
+      - name: Compile SpigotNMS_26_Common for 26.3
+        run: ./gradlew :commandapi-spigot-26-common:clean :commandapi-spigot-26-common:build -Pspigot26Common=26.3
+
+      - name: Compile SpigotNMS_26_Common for 26.4
+        run: ./gradlew :commandapi-spigot-26-common:clean :commandapi-spigot-26-common:build -Pspigot26Common=26.4
+
+      - name: Copy BytecodeAnalyser into CommandAPI folder
         run: mv BytecodeAnalyser/build/libs/BytecodeAnalyser*.jar .
 
       - name: Run BytecodeAnalyser
         run: |
             chmod +x BytecodeAnalyser*.jar
-            java -jar BytecodeAnalyser*.jar commandapi-bukkit-nms-common,spigot
+            java -jar BytecodeAnalyser*.jar commandapi-bukkit-nms-common,spigot commandapi-bukkit-mojang-common, commandapi-bukkit-26-common, commandapi-spigot-26-common,
 
       ### Bukkit tests ###
       # The shared Bukkit tests run on Paper 26.3. The Spigot tests are only compiled, because Spigot's 26.x server
